@@ -1,1 +1,1178 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SnapGram</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#000;--s:#111;--c:#1a1a1a;--b:#262626;--t:#fff;--m:#a8a8a8;--acc:#0095f6;--r:#ed4956;--g:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:#000;color:#fff;font-family:'Inter',sans-serif;max-width:480px;margin:0 auto;height:100vh;overflow:hidden;}
+.screen{display:none;width:100%;height:100vh;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+#loadScreen{background:#000;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+.spin{width:30px;height:30px;border:2px solid #333;border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ig-logo{font-family:'Dancing Script',cursive;font-size:42px;background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+/* AUTH */
+#authScreen{background:#000;align-items:center;justify-content:center;padding:24px;overflow-y:auto;}
+.auth-wrap{width:100%;max-width:360px;}
+.auth-logo-big{font-family:'Dancing Script',cursive;font-size:56px;background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:32px;}
+.tabs{display:flex;background:#111;border-radius:10px;padding:3px;margin-bottom:18px;}
+.tab{flex:1;text-align:center;padding:10px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;color:#a8a8a8;transition:all 0.2s;}
+.tab.on{background:var(--acc);color:#fff;}
+.fi{width:100%;background:#121212;border:1px solid #262626;border-radius:8px;padding:12px 14px;color:#fff;font-family:'Inter',sans-serif;font-size:14px;outline:none;margin-bottom:10px;}
+.fi:focus{border-color:#555;}
+.fi::placeholder{color:#a8a8a8;font-size:13px;}
+.ab{width:100%;padding:12px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:15px;cursor:pointer;}
+.ab:disabled{opacity:0.5;}
+.aerr{font-size:12px;color:var(--r);text-align:center;margin-top:8px;min-height:16px;}
+.lbl{font-size:11px;font-weight:700;color:#a8a8a8;letter-spacing:0.5px;margin-bottom:4px;display:block;}
+
+/* TOPBAR */
+.tp{background:#000;border-bottom:1px solid #262626;padding:0 14px;display:flex;align-items:center;justify-content:space-between;height:48px;flex-shrink:0;}
+.tp-logo{font-family:'Dancing Script',cursive;font-size:26px;background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.tp-icons{display:flex;gap:16px;align-items:center;}
+.ti{cursor:pointer;display:flex;align-items:center;position:relative;}
+.ti svg{width:24px;height:24px;}
+.nbdg{position:absolute;top:-5px;right:-5px;width:16px;height:16px;background:var(--r);border-radius:50%;font-size:9px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #000;}
+
+/* BOTTOM NAV - Instagram style */
+.bnav{background:#000;border-top:1px solid #262626;display:flex;align-items:center;justify-content:space-around;padding:6px 0 12px;flex-shrink:0;position:relative;}
+.bni{display:flex;align-items:center;justify-content:center;width:48px;height:36px;cursor:pointer;position:relative;}
+.bni svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:all 0.15s;}
+.bni.on svg{fill:#fff;}
+.bni .pav{width:26px;height:26px;border-radius:50%;overflow:hidden;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;}
+.bni.on .pav{border-color:#fff;}
+
+/* PAGES */
+.page{display:none;flex:1;overflow-y:auto;flex-direction:column;}
+.page.on{display:flex;}
+
+/* STORIES */
+.sw{background:#000;border-bottom:1px solid #262626;padding:10px 0;flex-shrink:0;}
+.sr{display:flex;gap:14px;padding:0 12px;overflow-x:auto;scrollbar-width:none;}
+.sr::-webkit-scrollbar{display:none;}
+.si{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;flex-shrink:0;}
+.srg{width:64px;height:64px;border-radius:50%;padding:2.5px;background:var(--g);}
+.srg.seen{background:#333;}
+.srg.add{background:none;border:1.5px solid #333;}
+.sri{width:100%;height:100%;border-radius:50%;background:#000;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:800;color:#fff;position:relative;}
+.sri img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.sadd{position:absolute;bottom:0;right:0;width:18px;height:18px;background:var(--acc);border-radius:50%;border:2px solid #000;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900;}
+.sn{font-size:11.5px;color:#fff;text-align:center;width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* POSTS */
+.post{border-bottom:1px solid #1a1a1a;}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;}
+.pu{display:flex;align-items:center;gap:10px;cursor:pointer;}
+.pav2{width:32px;height:32px;border-radius:50%;background:var(--g);padding:2px;flex-shrink:0;}
+.pai{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+.pai img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.pun{font-size:13.5px;font-weight:700;}
+.pl{font-size:11px;color:#a8a8a8;}
+.pimg{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#111;}
+.ptxt{width:100%;padding:24px 16px;background:linear-gradient(135deg,#1a1a2e,#0d0d1a);min-height:120px;display:flex;align-items:center;}
+.ptxt p{font-size:18px;font-weight:600;color:#fff;line-height:1.5;}
+.pacts{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px;}
+.pal{display:flex;gap:16px;align-items:center;}
+.pact{cursor:pointer;display:flex;align-items:center;}
+.pact svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.pact.lk svg{fill:var(--r);stroke:var(--r);}
+.plikes{font-size:13.5px;font-weight:700;padding:0 12px 4px;}
+.pcap{font-size:13.5px;padding:0 12px 4px;line-height:1.5;}
+.pcap b{font-weight:700;margin-right:5px;}
+.ptime{font-size:10px;color:#a8a8a8;padding:0 12px 10px;text-transform:uppercase;letter-spacing:0.5px;}
+.pm{font-size:22px;color:#fff;cursor:pointer;padding:2px 6px;}
+
+/* EXPLORE */
+.exs{padding:8px 12px;background:#000;border-bottom:1px solid #262626;flex-shrink:0;}
+.exsi{background:#262626;border-radius:10px;display:flex;align-items:center;gap:8px;padding:8px 12px;}
+.exsi svg{width:16px;height:16px;fill:none;stroke:#a8a8a8;stroke-width:2;flex-shrink:0;}
+.exsi input{flex:1;background:none;border:none;outline:none;font-family:'Inter',sans-serif;font-size:14px;color:#fff;}
+.exsi input::placeholder{color:#a8a8a8;}
+.egrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;}
+.egi{aspect-ratio:1;background:#111;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.egi img{width:100%;height:100%;object-fit:cover;display:block;}
+.egi.t{grid-row:span 2;}
+.sri2{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #262626;cursor:pointer;}
+.srav{width:44px;height:44px;border-radius:50%;background:var(--g);padding:2px;flex-shrink:0;}
+.sravi{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;}
+.sravi img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.srn{font-size:14px;font-weight:700;}
+.sru{font-size:13px;color:#a8a8a8;}
+.srbtn{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:'Inter',sans-serif;}
+.srbtn.bl{background:var(--acc);color:#fff;}
+.srbtn.gr{background:#262626;color:#fff;}
+.srbtn.ou{background:none;color:#fff;border:1px solid #262626;}
+
+/* REELS */
+.rc{flex:1;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;}
+.rc::-webkit-scrollbar{display:none;}
+.ri{height:calc(100vh - 108px);scroll-snap-align:start;position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.ri iframe{width:100%;height:100%;border:none;}
+.ro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(transparent 50%,rgba(0,0,0,0.85));}
+.rinfo{padding:14px 12px 18px;}
+.run{font-size:14px;font-weight:700;margin-bottom:4px;cursor:pointer;}
+.rcap{font-size:13px;color:#eee;line-height:1.4;}
+.racts{position:absolute;right:10px;bottom:80px;display:flex;flex-direction:column;gap:20px;align-items:center;}
+.ract{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.ract svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ract.lk svg{fill:var(--r);stroke:var(--r);}
+.ract span{font-size:12px;font-weight:700;color:#fff;}
+.rempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#a8a8a8;padding:40px;text-align:center;}
+
+/* MESSAGES */
+.ml{flex:1;overflow-y:auto;}
+.mi{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #1a1a1a;cursor:pointer;}
+.mi:active{background:#111;}
+.mav{width:56px;height:56px;border-radius:50%;background:var(--g);padding:2px;flex-shrink:0;position:relative;}
+.mavi{width:100%;height:100%;border-radius:50%;background:#000;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;}
+.mavi img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.modot{position:absolute;bottom:2px;right:2px;width:14px;height:14px;background:#09f;border-radius:50%;border:2px solid #000;}
+.minfo{flex:1;min-width:0;}
+.mn{font-size:14px;font-weight:700;margin-bottom:2px;}
+.mp{font-size:13px;color:#a8a8a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mmet{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.mtm{font-size:11px;color:#a8a8a8;}
+.mudot{width:10px;height:10px;background:var(--acc);border-radius:50%;}
+
+/* PROFILE PAGE */
+.pp{flex:1;overflow-y:auto;}
+.pphead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;}
+.ppun{font-size:16px;font-weight:800;}
+.ppicons{display:flex;gap:16px;}
+.ppico svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;}
+.ppinfo{padding:8px 14px 12px;}
+.ppavrow{display:flex;align-items:center;gap:22px;margin-bottom:14px;}
+.ppav{width:86px;height:86px;border-radius:50%;background:var(--g);padding:3px;flex-shrink:0;cursor:pointer;}
+.ppavi{width:100%;height:100%;border-radius:50%;background:#000;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;}
+.ppavi img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.ppstats{display:flex;flex:1;justify-content:space-around;}
+.ppst{text-align:center;}
+.ppsn{font-size:17px;font-weight:800;display:block;}
+.ppsl{font-size:12px;color:#fff;}
+.ppname{font-size:14px;font-weight:700;margin-bottom:2px;}
+.ppbio{font-size:13.5px;line-height:1.5;color:#fff;margin-bottom:4px;white-space:pre-line;}
+.ppmus{font-size:13px;color:#e0f0ff;display:flex;align-items:center;gap:4px;margin-bottom:10px;}
+.ppbtns{display:flex;gap:8px;margin-bottom:14px;}
+.ppbtn{flex:1;padding:8px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:13.5px;cursor:pointer;border:1px solid #262626;background:none;color:#fff;text-align:center;}
+.pptabs{display:flex;border-top:1px solid #262626;margin-bottom:2px;}
+.pptab{flex:1;display:flex;align-items:center;justify-content:center;padding:12px;cursor:pointer;border-top:2px solid transparent;}
+.pptab.on{border-top-color:#fff;}
+.pptab svg{width:22px;height:22px;fill:none;stroke:#a8a8a8;stroke-width:2;}
+.pptab.on svg{stroke:#fff;}
+.ppgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding-bottom:60px;}
+.ppgi{aspect-ratio:1;background:#111;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:#a8a8a8;padding:4px;text-align:center;}
+.ppgi img{width:100%;height:100%;object-fit:cover;}
+
+/* CHAT */
+#cwin{display:none;position:fixed;inset:0;background:#000;z-index:500;flex-direction:column;max-width:480px;margin:0 auto;}
+#cwin.on{display:flex;}
+.cwt{background:#000;border-bottom:1px solid #262626;padding:10px 12px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.cwbk svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;}
+.cwav{width:34px;height:34px;border-radius:50%;background:var(--g);padding:2px;flex-shrink:0;}
+.cwavi{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+.cwavi img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.cwi{flex:1;}
+.cwn{font-size:14px;font-weight:700;}
+.cws{font-size:11px;color:#a8a8a8;}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.mr{display:flex;flex-direction:column;}
+.mr.me{align-items:flex-end;}
+.mr.ot{align-items:flex-start;}
+.mb{max-width:72%;padding:10px 14px;border-radius:22px;font-size:14px;line-height:1.5;word-break:break-word;}
+.mr.me .mb{background:var(--acc);color:#fff;border-bottom-right-radius:4px;}
+.mr.ot .mb{background:#262626;color:#fff;border-bottom-left-radius:4px;}
+.mt{font-size:10px;color:#a8a8a8;margin-top:2px;padding:0 3px;}
+.dd{text-align:center;font-size:11px;color:#a8a8a8;padding:5px 14px;background:rgba(255,255,255,0.05);border-radius:20px;margin:3px auto;}
+.mbar{background:#000;border-top:1px solid #262626;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.minp{flex:1;background:#262626;border:none;border-radius:22px;padding:10px 16px;color:#fff;font-family:'Inter',sans-serif;font-size:14px;outline:none;resize:none;max-height:90px;line-height:1.4;}
+.minp::placeholder{color:#a8a8a8;}
+.sbtn{width:38px;height:38px;background:var(--acc);border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.sbtn svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* STORY VIEWER */
+#sv{display:none;position:fixed;inset:0;background:#000;z-index:800;flex-direction:column;max-width:480px;margin:0 auto;}
+#sv.on{display:flex;}
+.svp{display:flex;gap:3px;padding:8px 10px 0;}
+.svb{flex:1;height:2px;background:rgba(255,255,255,0.3);border-radius:2px;overflow:hidden;}
+.svf{height:100%;background:#fff;width:0%;transition:width 5s linear;}
+.svt{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;}
+.svav{width:32px;height:32px;border-radius:50%;background:var(--g);padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0;}
+.svav img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.svun{color:#fff;font-size:13px;font-weight:700;}
+.svtm{color:rgba(255,255,255,0.6);font-size:11px;}
+.svcl{color:#fff;font-size:28px;cursor:pointer;padding:4px;}
+.svbd{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.svim{max-width:100%;max-height:100%;object-fit:contain;}
+.svtxt{color:#fff;font-size:20px;font-weight:600;text-align:center;padding:20px;text-shadow:0 2px 10px rgba(0,0,0,0.8);}
+.svmu{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;backdrop-filter:blur(10px);white-space:nowrap;}
+
+/* OVERLAYS */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:600;justify-content:center;align-items:flex-end;backdrop-filter:blur(4px);}
+.ov.on{display:flex;}
+.mod{background:#1a1a1a;border-radius:20px 20px 0 0;width:100%;padding:20px;animation:su 0.25s ease;max-height:90vh;overflow-y:auto;}
+.modt{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.mod h2{font-size:17px;font-weight:800;}
+.modcl{color:#a8a8a8;font-size:22px;cursor:pointer;background:none;border:none;color:#a8a8a8;}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mbtn{width:100%;padding:13px;border:none;border-radius:12px;font-family:'Inter',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px;}
+.mbtn.bl{background:var(--acc);color:#fff;}
+.mbtn.gh{background:#262626;color:#fff;}
+textarea.fi{resize:vertical;min-height:60px;}
+
+/* PHOTO UPLOAD */
+.photo-upload{width:100%;height:200px;border:2px dashed #333;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;margin-bottom:12px;position:relative;overflow:hidden;background:#111;}
+.photo-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.photo-upload img{width:100%;height:100%;object-fit:cover;border-radius:10px;}
+.photo-upload .phico{font-size:40px;margin-bottom:8px;}
+.photo-upload p{font-size:14px;color:#a8a8a8;font-weight:600;}
+.photo-upload.has-img{border:none;}
+
+/* SETTINGS */
+#setp{display:none;position:fixed;inset:0;background:#000;z-index:700;flex-direction:column;max-width:480px;margin:0 auto;overflow-y:auto;}
+#setp.on{display:flex;}
+.spt{background:#000;border-bottom:1px solid #262626;padding:12px 14px;display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.sptitle{font-size:17px;font-weight:800;}
+.si{display:flex;align-items:center;justify-content:space-between;padding:14px 14px;border-bottom:1px solid #1a1a1a;cursor:pointer;}
+.sil{display:flex;align-items:center;gap:14px;}
+.siico{font-size:22px;width:34px;text-align:center;}
+.sit h4{font-size:14px;font-weight:600;}
+.sit p{font-size:12px;color:#a8a8a8;}
+.sarr{color:#a8a8a8;font-size:18px;}
+.tog{width:46px;height:26px;background:#333;border-radius:13px;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.tog.on{background:var(--acc);}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;background:#fff;border-radius:50%;transition:left 0.2s;}
+.tog.on::after{left:22px;}
+.ssec{padding:12px 14px 4px;font-size:12px;font-weight:700;color:#a8a8a8;letter-spacing:0.5px;}
+.lout{width:calc(100% - 28px);margin:16px 14px 30px;padding:13px;background:none;color:var(--r);border:1px solid var(--r);border-radius:12px;font-family:'Inter',sans-serif;font-weight:700;font-size:14px;cursor:pointer;}
+
+/* PROFILE VIEW */
+#pvp{display:none;position:fixed;inset:0;background:#000;z-index:600;flex-direction:column;max-width:480px;margin:0 auto;overflow-y:auto;}
+#pvp.on{display:flex;}
+
+/* NOTIF */
+#nfp{display:none;position:fixed;inset:0;background:#000;z-index:400;flex-direction:column;max-width:480px;margin:0 auto;}
+#nfp.on{display:flex;}
+
+.bkt{background:#000;border-bottom:1px solid #262626;padding:12px 14px;display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.bktitle{font-size:17px;font-weight:800;flex:1;}
+.bkico svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;}
+
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#a8a8a8;gap:10px;padding:40px;text-align:center;}
+.empty .eico{font-size:50px;}
+.empty p{font-size:14px;font-weight:600;}
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(20px);background:#262626;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transition:all 0.3s;white-space:nowrap;pointer-events:none;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:0;}
+</style>
+</head>
+<body>
+
+<!-- LOAD -->
+<div id="loadScreen" class="screen active">
+  <div class="ig-logo">SnapGram</div>
+  <div class="spin"></div>
+</div>
+
+<!-- AUTH -->
+<div id="authScreen" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-logo-big">SnapGram</div>
+    <div class="tabs">
+      <div class="tab on" id="t1" onclick="stab('login')">Log In</div>
+      <div class="tab" id="t2" onclick="stab('reg')">Sign Up</div>
+    </div>
+    <div id="lf">
+      <label class="lbl">USERNAME</label>
+      <input class="fi" type="text" id="li" placeholder="Username" oninput="chk()">
+      <label class="lbl">PASSWORD</label>
+      <input class="fi" type="password" id="lp" placeholder="Password" oninput="chk()">
+      <button class="ab" id="lb" disabled onclick="doLogin()">Log In</button>
+    </div>
+    <div id="rf" style="display:none">
+      <label class="lbl">FULL NAME</label>
+      <input class="fi" type="text" id="fn" placeholder="Full Name" oninput="chk()">
+      <label class="lbl">USERNAME</label>
+      <input class="fi" type="text" id="un" placeholder="Username" oninput="chk()">
+      <label class="lbl">PASSWORD</label>
+      <input class="fi" type="password" id="rp" placeholder="Password" oninput="chk()">
+      <button class="ab" id="rb" disabled onclick="doReg()">Sign Up</button>
+    </div>
+    <div class="aerr" id="aerr"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="mainScreen" class="screen">
+  <div class="tp">
+    <div class="tp-logo">SnapGram</div>
+    <div class="tp-icons">
+      <div class="ti" onclick="openOv('addPost')">
+        <svg fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      </div>
+      <div class="ti" onclick="openNf()">
+        <svg fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <div class="nbdg" id="nbdg" style="display:none">0</div>
+      </div>
+      <div class="ti" onclick="sp('msgs',3)">
+        <svg fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="page on" id="home">
+    <div class="sw"><div class="sr" id="storiesRow"></div></div>
+    <div style="flex:1;overflow-y:auto;" id="feed"></div>
+  </div>
+
+  <!-- EXPLORE -->
+  <div class="page" id="explore">
+    <div class="exs">
+      <div class="exsi">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="sinp" placeholder="Search" oninput="doSearch(this.value)">
+      </div>
+    </div>
+    <div style="flex:1;overflow-y:auto;" id="exploreC">
+      <div class="egrid" id="egrid"></div>
+    </div>
+  </div>
+
+  <!-- REELS -->
+  <div class="page" id="reels">
+    <div class="rc" id="rc"></div>
+  </div>
+
+  <!-- MSGS -->
+  <div class="page" id="msgs">
+    <div class="bkt"><div class="bktitle" id="msgt">Messages</div></div>
+    <div class="ml" id="ml"></div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="page" id="prof">
+    <div class="pp" id="mypw"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bnav">
+    <div class="bni on" id="n0" onclick="sp('home',0)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    </div>
+    <div class="bni" id="n1" onclick="sp('explore',1)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <div class="bni" id="n2" onclick="sp('reels',2);rReels()">
+      <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+    </div>
+    <div class="bni" id="n3" onclick="sp('msgs',3)">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </div>
+    <div class="bni" id="n4" onclick="sp('prof',4)">
+      <div class="pav" id="navAv"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="cwin">
+  <div class="cwt">
+    <div class="cwbk" onclick="closeChat()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div class="cwav"><div class="cwavi" id="cwAv">?</div></div>
+    <div class="cwi"><div class="cwn" id="cwN"></div><div class="cws" id="cwS"></div></div>
+  </div>
+  <div class="msgs" id="msgs2"></div>
+  <div class="mbar">
+    <textarea class="minp" id="minp" placeholder="Message..." rows="1" onkeydown="mkey(event)"></textarea>
+    <button class="sbtn" onclick="sendMsg()"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg></button>
+  </div>
+</div>
+
+<!-- STORY VIEWER -->
+<div id="sv">
+  <div class="svp" id="svp"></div>
+  <div class="svt">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="svav" id="svav"></div>
+      <div><div class="svun" id="svun"></div><div class="svtm" id="svtm"></div></div>
+    </div>
+    <div class="svcl" onclick="closeSV()">✕</div>
+  </div>
+  <div class="svbd" id="svbd"></div>
+</div>
+
+<!-- ADD POST MODAL -->
+<div class="ov" id="addPost">
+  <div class="mod">
+    <div class="modt"><h2>New Post</h2><button class="modcl" onclick="closeOv('addPost')">✕</button></div>
+    <div class="photo-upload" id="postPU" onclick="document.getElementById('postFile').click()">
+      <input type="file" id="postFile" accept="image/*" onchange="previewImg(this,'postPU','postPrev')">
+      <img id="postPrev" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:10px;">
+      <div id="postPUIcon"><div class="phico">📷</div><p>Tap to select photo</p></div>
+    </div>
+    <label class="lbl">CAPTION</label>
+    <textarea class="fi" id="postCap" placeholder="Write a caption..." rows="3"></textarea>
+    <button class="mbtn bl" onclick="submitPost()">Share</button>
+    <button class="mbtn gh" onclick="closeOv('addPost')">Cancel</button>
+  </div>
+</div>
+
+<!-- ADD STORY MODAL -->
+<div class="ov" id="addStory">
+  <div class="mod">
+    <div class="modt"><h2>Add to Story</h2><button class="modcl" onclick="closeOv('addStory')">✕</button></div>
+    <div class="photo-upload" id="storyPU" onclick="document.getElementById('storyFile').click()">
+      <input type="file" id="storyFile" accept="image/*" onchange="previewImg(this,'storyPU','storyPrev')">
+      <img id="storyPrev" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:10px;">
+      <div id="storyPUIcon"><div class="phico">📸</div><p>Tap to select photo</p></div>
+    </div>
+    <label class="lbl">TEXT (optional)</label>
+    <textarea class="fi" id="storyTxt" placeholder="Say something..." rows="2"></textarea>
+    <label class="lbl">🎵 MUSIC (YouTube link)</label>
+    <input class="fi" id="storyMus" placeholder="YouTube link...">
+    <button class="mbtn bl" onclick="submitStory()">Add to Story</button>
+    <button class="mbtn gh" onclick="closeOv('addStory')">Cancel</button>
+  </div>
+</div>
+
+<!-- ADD REEL MODAL -->
+<div class="ov" id="addReel">
+  <div class="mod">
+    <div class="modt"><h2>New Reel</h2><button class="modcl" onclick="closeOv('addReel')">✕</button></div>
+    <label class="lbl">VIDEO URL (YouTube/Drive)</label>
+    <input class="fi" id="reelUrl" placeholder="Paste video link...">
+    <label class="lbl">CAPTION</label>
+    <textarea class="fi" id="reelCap" placeholder="Write a caption..." rows="2"></textarea>
+    <button class="mbtn bl" onclick="submitReel()">Share Reel</button>
+    <button class="mbtn gh" onclick="closeOv('addReel')">Cancel</button>
+  </div>
+</div>
+
+<!-- EDIT PROFILE -->
+<div class="ov" id="editProf">
+  <div class="mod">
+    <div class="modt"><h2>Edit Profile</h2><button class="modcl" onclick="closeOv('editProf')">✕</button></div>
+    <div class="photo-upload" style="height:120px;border-radius:60px;width:120px;margin:0 auto 16px;" id="picPU" onclick="document.getElementById('picFile').click()">
+      <input type="file" id="picFile" accept="image/*" onchange="previewImg(this,'picPU','picPrev')">
+      <img id="picPrev" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:50%;">
+      <div id="picPUIcon" style="text-align:center"><div class="phico" style="font-size:30px">👤</div><p style="font-size:11px">Change photo</p></div>
+    </div>
+    <label class="lbl">FULL NAME</label>
+    <input class="fi" id="epn" placeholder="Full name">
+    <label class="lbl">USERNAME</label>
+    <input class="fi" id="epu" placeholder="username">
+    <label class="lbl">BIO</label>
+    <textarea class="fi" id="epb" placeholder="Bio..." rows="3"></textarea>
+    <label class="lbl">🎵 MUSIC LINK</label>
+    <input class="fi" id="epm" placeholder="YouTube link">
+    <button class="mbtn bl" onclick="saveProf()">Save</button>
+    <button class="mbtn gh" onclick="closeOv('editProf')">Cancel</button>
+  </div>
+</div>
+
+<!-- CHANGE PW -->
+<div class="ov" id="chpw">
+  <div class="mod">
+    <div class="modt"><h2>Change Password</h2><button class="modcl" onclick="closeOv('chpw')">✕</button></div>
+    <label class="lbl">CURRENT PASSWORD</label>
+    <input class="fi" type="password" id="op" placeholder="Current password">
+    <label class="lbl">NEW PASSWORD</label>
+    <input class="fi" type="password" id="np" placeholder="New password">
+    <label class="lbl">CONFIRM NEW PASSWORD</label>
+    <input class="fi" type="password" id="cp" placeholder="Confirm">
+    <button class="mbtn bl" onclick="changePw()">Change Password</button>
+    <button class="mbtn gh" onclick="closeOv('chpw')">Cancel</button>
+    <div class="aerr" id="pwerr"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="setp">
+  <div class="spt">
+    <div onclick="closeSets()" style="cursor:pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div class="sptitle">Settings</div>
+  </div>
+  <div id="setc"></div>
+</div>
+
+<!-- PROFILE VIEW -->
+<div id="pvp">
+  <div class="bkt">
+    <div class="bkico" onclick="closePV()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div class="bktitle" id="pvt"></div>
+  </div>
+  <div id="pvc" style="flex:1;overflow-y:auto;"></div>
+</div>
+
+<!-- NOTIF -->
+<div id="nfp">
+  <div class="bkt">
+    <div class="bkico" onclick="closeNf()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div class="bktitle">Notifications</div>
+  </div>
+  <div style="flex:1;overflow-y:auto;" id="nfl"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SB=supabase.createClient('https://tafrxitqyzvgpfytnohg.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhZnJ4aXRxeXp2Z3BmeXRub2hnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5ODkxMDYsImV4cCI6MjA4OTU2NTEwNn0.MkFNTV0iG_WiRzycfgWg0D4dzKQeCh289azXO1nVQhU');
+const CL=['#e63946','#2196f3','#9c27b0','#ff9800','#00bcd4','#4caf50','#f06292','#26a69a'];
+function gc(id){let h=0;for(let c of(id||'a'))h+=c.charCodeAt(0);return CL[h%CL.length];}
+function gi(n){return(n||'?').charAt(0).toUpperCase();}
+function es(t){return(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function ft(ts){return new Date(ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});}
+function fd(ts){return new Date(ts).toLocaleDateString('en-IN');}
+function ck(a,b){return[a,b].sort().join('__');}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}
+function openOv(id){document.getElementById(id).classList.add('on');}
+function closeOv(id){document.getElementById(id).classList.remove('on');}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on');}));
+
+// Photo preview & compress
+function previewImg(input,wrapId,imgId){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=document.getElementById(imgId);
+    const icon=document.getElementById(wrapId+'Icon');
+    img.src=e.target.result;
+    img.style.display='block';
+    if(icon)icon.style.display='none';
+    document.getElementById(wrapId).classList.add('has-img');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Compress image to base64
+async function compressImg(file,maxW=800){
+  return new Promise(res=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const canvas=document.createElement('canvas');
+        let w=img.width,h=img.height;
+        if(w>maxW){h=h*(maxW/w);w=maxW;}
+        canvas.width=w;canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        res(canvas.toDataURL('image/jpeg',0.7));
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+let ME=null,OW=null,AM='login',SVS=[],SVI=0,SVT=null;
+
+// AUTH
+function stab(m){
+  AM=m;
+  document.getElementById('t1').classList.toggle('on',m==='login');
+  document.getElementById('t2').classList.toggle('on',m==='reg');
+  document.getElementById('lf').style.display=m==='login'?'block':'none';
+  document.getElementById('rf').style.display=m==='reg'?'block':'none';
+  document.getElementById('aerr').textContent='';
+}
+function chk(){
+  if(AM==='login')document.getElementById('lb').disabled=!(document.getElementById('li').value.trim()&&document.getElementById('lp').value);
+  else document.getElementById('rb').disabled=!(document.getElementById('fn').value.trim()&&document.getElementById('un').value.trim()&&document.getElementById('rp').value.length>=4);
+}
+async function doLogin(){
+  const u=document.getElementById('li').value.trim().toLowerCase();
+  const p=document.getElementById('lp').value;
+  document.getElementById('lb').disabled=true;document.getElementById('lb').textContent='...';
+  const{data,error}=await SB.from('users').select('*').eq('username',u).eq('password',p).single();
+  document.getElementById('lb').disabled=false;document.getElementById('lb').textContent='Log In';
+  if(!data){document.getElementById('aerr').textContent='❌ Incorrect username or password';return;}
+  ME=data;localStorage.setItem('sgme',JSON.stringify(ME));go();
+}
+async function doReg(){
+  const fn=document.getElementById('fn').value.trim();
+  const u=document.getElementById('un').value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');
+  const p=document.getElementById('rp').value;
+  document.getElementById('rb').disabled=true;document.getElementById('rb').textContent='...';
+  const{data:ex}=await SB.from('users').select('username').eq('username',u).maybeSingle();
+  if(ex){document.getElementById('aerr').textContent='❌ Username already taken';document.getElementById('rb').disabled=false;document.getElementById('rb').textContent='Sign Up';return;}
+  const{data,error}=await SB.from('users').insert({fullname:fn,username:u,password:p,friends:[],bio:'',music:'',pic:'',is_private:false}).select().single();
+  document.getElementById('rb').disabled=false;document.getElementById('rb').textContent='Sign Up';
+  if(error){document.getElementById('aerr').textContent='❌ '+error.message;return;}
+  ME=data;localStorage.setItem('sgme',JSON.stringify(ME));go();
+}
+
+function go(){
+  document.getElementById('loadScreen').classList.remove('active');
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('mainScreen').classList.add('active');
+  updNav();rHome();rMsgList();rMyProf();updNB();
+  setInterval(async()=>{if(OW)await rMsgs();else await rMsgList();await updNB();},5000);
+}
+
+function updNav(){
+  const el=document.getElementById('navAv');
+  el.style.background=ME.pic?'transparent':gc(ME.username);
+  el.innerHTML=ME.pic?`<img src="${ME.pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:`${gi(ME.fullname)}`;
+}
+
+function sp(pid,idx){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById(pid).classList.add('on');
+  for(let i=0;i<5;i++)document.getElementById('n'+i).classList.toggle('on',i===idx);
+  if(pid==='home')rHome();
+  if(pid==='prof')rMyProf();
+  if(pid==='msgs')rMsgList();
+  if(pid==='explore')rExplore();
+}
+
+// STORIES
+async function rStories(){
+  const el=document.getElementById('storiesRow');
+  let html=`<div class="si" onclick="openOv('addStory')">
+    <div class="srg add"><div class="sri" style="background:${gc(ME.username)}">${ME.pic?`<img src="${ME.pic}">`:`${gi(ME.fullname)}`}<div class="sadd">+</div></div></div>
+    <div class="sn">Your story</div>
+  </div>`;
+  const since=new Date(Date.now()-86400000).toISOString();
+  const frs=[ME.username,...(ME.friends||[])];
+  const{data:stories}=await SB.from('stories').select('*').in('username',frs).gte('created_at',since).order('created_at',{ascending:false});
+  const bu={};(stories||[]).forEach(s=>{if(!bu[s.username])bu[s.username]=[];bu[s.username].push(s);});
+  for(const[uname,us]of Object.entries(bu)){
+    const{data:u}=await SB.from('users').select('fullname,pic,username').eq('username',uname).single();
+    if(!u)continue;
+    const isMe=uname===ME.username;
+    html+=`<div class="si" onclick="viewStories('${uname}')">
+      <div class="srg"><div class="sri" style="background:${gc(uname)}">${u.pic?`<img src="${u.pic}">`:`${gi(u.fullname)}`}</div></div>
+      <div class="sn">${isMe?'You':u.fullname.split(' ')[0]}</div>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+
+async function submitStory(){
+  const file=document.getElementById('storyFile').files[0];
+  const txt=document.getElementById('storyTxt').value.trim();
+  const mus=document.getElementById('storyMus').value.trim();
+  if(!file&&!txt){toast('Add photo or text!');return;}
+  let img='';
+  if(file)img=await compressImg(file);
+  await SB.from('stories').insert({username:ME.username,img,text:txt,music:mus});
+  closeOv('addStory');
+  document.getElementById('storyFile').value='';
+  document.getElementById('storyTxt').value='';
+  document.getElementById('storyMus').value='';
+  document.getElementById('storyPrev').style.display='none';
+  document.getElementById('storyPUIcon').style.display='';
+  toast('Story added!');rStories();
+}
+
+async function viewStories(uname){
+  const since=new Date(Date.now()-86400000).toISOString();
+  const{data:stories}=await SB.from('stories').select('*').eq('username',uname).gte('created_at',since).order('created_at',{ascending:true});
+  if(!stories||!stories.length){toast('No stories!');return;}
+  const{data:u}=await SB.from('users').select('fullname,pic,username').eq('username',uname).single();
+  SVS=stories;SVI=0;
+  const av=document.getElementById('svav');
+  av.innerHTML=u&&u.pic?`<img src="${u.pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:`${gi(u?.fullname||uname)}`;
+  av.style.background=gc(uname);
+  document.getElementById('svun').textContent=u?.fullname||uname;
+  document.getElementById('svp').innerHTML=stories.map((_,i)=>`<div class="svb"><div class="svf" id="svf${i}"></div></div>`).join('');
+  showSV(0);
+  document.getElementById('sv').classList.add('on');
+}
+function showSV(idx){
+  if(SVT)clearTimeout(SVT);
+  SVS.forEach((_,i)=>{const f=document.getElementById('svf'+i);if(f){f.style.transition='none';f.style.width=i<idx?'100%':'0%';}});
+  const s=SVS[idx];
+  let html='';
+  if(s.img)html+=`<img class="svim" src="${s.img}">`;
+  if(s.text)html+=`<div class="svtxt">${es(s.text)}</div>`;
+  if(s.music){const m=s.music.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);if(m)html+=`<div class="svmu">🎵 <a href="${s.music}" target="_blank" style="color:#fff">Play Music</a></div>`;}
+  document.getElementById('svbd').innerHTML=html;
+  document.getElementById('svtm').textContent=ft(s.created_at);
+  setTimeout(()=>{const f=document.getElementById('svf'+idx);if(f){f.style.transition='width 5s linear';f.style.width='100%';}},50);
+  SVI=idx;
+  SVT=setTimeout(()=>{if(idx+1<SVS.length)showSV(idx+1);else closeSV();},5000);
+}
+function closeSV(){if(SVT)clearTimeout(SVT);document.getElementById('sv').classList.remove('on');}
+
+// POSTS
+async function rPosts(){
+  const feed=document.getElementById('feed');
+  const frs=[ME.username,...(ME.friends||[])];
+  const{data:posts}=await SB.from('posts').select('*').in('username',frs).order('created_at',{ascending:false}).limit(20);
+  if(!posts||!posts.length){
+    feed.innerHTML=`<div class="empty"><div class="eico">📸</div><p>No posts yet</p><small>Follow friends or share a post!</small></div>`;
+    return;
+  }
+  const unames=[...new Set(posts.map(p=>p.username))];
+  const{data:users}=await SB.from('users').select('fullname,pic,username').in('username',unames);
+  const um={};(users||[]).forEach(u=>um[u.username]=u);
+  feed.innerHTML=posts.map(p=>{
+    const u=um[p.username]||{fullname:p.username,pic:'',username:p.username};
+    const likes=p.likes||[];
+    const liked=likes.includes(ME.username);
+    return`<div class="post">
+      <div class="ph">
+        <div class="pu" onclick="viewProf('${p.username}')">
+          <div class="pav2"><div class="pai" style="background:${gc(p.username)}">${u.pic?`<img src="${u.pic}">`:`${gi(u.fullname)}`}</div></div>
+          <div><div class="pun">${u.fullname}</div><div class="pl">@${u.username}</div></div>
+        </div>
+        <div class="pm" onclick="pMenu('${p.id}','${p.username}')">···</div>
+      </div>
+      ${p.img?`<img class="pimg" src="${p.img}">`:''}
+      ${!p.img&&p.caption?`<div class="ptxt"><p>${es(p.caption)}</p></div>`:''}
+      <div class="pacts">
+        <div class="pal">
+          <div class="pact ${liked?'lk':''}" onclick="likePost('${p.id}',${liked})">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <div class="pact"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="pact"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg></div>
+        </div>
+        <div class="pact"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+      </div>
+      ${likes.length?`<div class="plikes">${likes.length} like${likes.length>1?'s':''}</div>`:''}
+      ${p.caption&&p.img?`<div class="pcap"><b>${u.fullname}</b>${es(p.caption)}</div>`:''}
+      <div class="ptime">${fd(p.created_at)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function rHome(){await rStories();await rPosts();}
+
+async function submitPost(){
+  const file=document.getElementById('postFile').files[0];
+  const cap=document.getElementById('postCap').value.trim();
+  if(!cap&&!file){toast('Add photo or caption!');return;}
+  let img='';
+  if(file){toast('Uploading...');img=await compressImg(file);}
+  await SB.from('posts').insert({username:ME.username,img,caption:cap,likes:[]});
+  closeOv('addPost');
+  document.getElementById('postFile').value='';
+  document.getElementById('postCap').value='';
+  document.getElementById('postPrev').style.display='none';
+  document.getElementById('postPUIcon').style.display='';
+  document.getElementById('postPU').classList.remove('has-img');
+  toast('Posted! ✅');rPosts();
+}
+
+async function likePost(id,isLiked){
+  const{data:p}=await SB.from('posts').select('likes').eq('id',id).single();
+  if(!p)return;
+  let likes=p.likes||[];
+  if(isLiked)likes=likes.filter(u=>u!==ME.username);
+  else if(!likes.includes(ME.username))likes.push(ME.username);
+  await SB.from('posts').update({likes}).eq('id',id);
+  rPosts();
+}
+function pMenu(id,uname){
+  if(uname===ME.username&&confirm('Delete this post?'))delPost(id);
+}
+async function delPost(id){
+  await SB.from('posts').delete().eq('id',id);
+  toast('Post deleted');rPosts();
+}
+
+// REELS
+async function rReels(){
+  const rc=document.getElementById('rc');
+  const frs=[ME.username,...(ME.friends||[])];
+  const{data:reels}=await SB.from('reels').select('*').in('username',frs).order('created_at',{ascending:false}).limit(10);
+  if(!reels||!reels.length){
+    rc.innerHTML=`<div class="rempty">
+      <div style="font-size:50px">🎬</div>
+      <p style="font-size:16px;font-weight:700">No Reels Yet</p>
+      <small>Share your first reel!</small>
+      <button onclick="openOv('addReel')" style="margin-top:8px;padding:11px 28px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">+ Add Reel</button>
+    </div>`;
+    return;
+  }
+  const unames=[...new Set(reels.map(r=>r.username))];
+  const{data:users}=await SB.from('users').select('fullname,pic,username').in('username',unames);
+  const um={};(users||[]).forEach(u=>um[u.username]=u);
+  rc.innerHTML=reels.map(r=>{
+    const u=um[r.username]||{fullname:r.username,pic:'',username:r.username};
+    const likes=r.likes||[];
+    const liked=likes.includes(ME.username);
+    const embed=toEmbed(r.video_url);
+    return`<div class="ri">
+      <iframe src="${embed}" allowfullscreen allow="autoplay"></iframe>
+      <div class="ro">
+        <div class="racts">
+          <div class="ract ${liked?'lk':''}" onclick="likeReel('${r.id}',${liked})">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>${likes.length}</span>
+          </div>
+          <div class="ract"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>0</span></div>
+          ${r.username===ME.username?`<div class="ract" onclick="delReel('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6"/></svg><span>Del</span></div>`:''}
+        </div>
+        <div class="rinfo">
+          <div class="run" onclick="viewProf('${r.username}')">${u.fullname}</div>
+          <div class="rcap">${es(r.caption)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  rc.insertAdjacentHTML('afterbegin',`<div style="position:fixed;bottom:80px;right:14px;z-index:100;"><button onclick="openOv('addReel')" style="width:44px;height:44px;background:var(--acc);border:none;border-radius:50%;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 4px 15px rgba(0,132,255,0.4);">+</button></div>`);
+}
+async function submitReel(){
+  const url=document.getElementById('reelUrl').value.trim();
+  const cap=document.getElementById('reelCap').value.trim();
+  if(!url){toast('Video URL required!');return;}
+  await SB.from('reels').insert({username:ME.username,video_url:url,caption:cap,likes:[]});
+  closeOv('addReel');
+  document.getElementById('reelUrl').value='';document.getElementById('reelCap').value='';
+  toast('Reel shared!');rReels();
+}
+async function likeReel(id,isLiked){
+  const{data:r}=await SB.from('reels').select('likes').eq('id',id).single();
+  if(!r)return;let likes=r.likes||[];
+  if(isLiked)likes=likes.filter(u=>u!==ME.username);
+  else likes.push(ME.username);
+  await SB.from('reels').update({likes}).eq('id',id);rReels();
+}
+async function delReel(id){
+  if(!confirm('Delete?'))return;
+  await SB.from('reels').delete().eq('id',id);rReels();
+}
+function toEmbed(url){
+  const d=url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if(d)return`https://drive.google.com/file/d/${d[1]}/preview`;
+  const yt=url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
+  if(yt)return`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1`;
+  return url;
+}
+
+// EXPLORE
+async function rExplore(){
+  const{data:posts}=await SB.from('posts').select('*').not('img','eq','').order('created_at',{ascending:false}).limit(30);
+  const grid=document.getElementById('egrid');
+  if(!posts||!posts.length){grid.innerHTML=`<div style="grid-column:span 3;text-align:center;padding:40px;color:#a8a8a8">No posts to explore</div>`;return;}
+  grid.innerHTML=posts.map((p,i)=>`<div class="egi ${i%7===0?'t':''}"><img src="${p.img}" onerror="this.parentElement.style.display='none'"></div>`).join('');
+}
+async function doSearch(q){
+  const c=document.getElementById('exploreC');
+  if(!q.trim()){c.innerHTML=`<div class="egrid" id="egrid"></div>`;rExplore();return;}
+  const{data:res}=await SB.from('users').select('*').or(`username.ilike.%${q}%,fullname.ilike.%${q}%`).neq('username',ME.username).limit(20);
+  const{data:sR}=await SB.from('friend_requests').select('*').eq('from_user',ME.username).eq('status','pending');
+  const{data:rR}=await SB.from('friend_requests').select('*').eq('to_user',ME.username).eq('status','pending');
+  if(!res||!res.length){c.innerHTML=`<div style="text-align:center;padding:40px;color:#a8a8a8">No results</div>`;return;}
+  c.innerHTML=res.map(u=>{
+    const isFr=(ME.friends||[]).includes(u.username);
+    const sO=sR&&sR.some(r=>r.to_user===u.username);
+    const sI=rR&&rR.some(r=>r.from_user===u.username);
+    let btn='';
+    if(isFr)btn=`<button class="srbtn gr" onclick="openChat('${u.username}');sp('msgs',3)">Message</button>`;
+    else if(sO)btn=`<button class="srbtn ou" disabled>Requested</button>`;
+    else if(sI)btn=`<button class="srbtn bl" onclick="accReqByUser('${u.username}')">Accept</button>`;
+    else btn=`<button class="srbtn bl" onclick="sndReq('${u.username}')">Follow</button>`;
+    return`<div class="sri2">
+      <div class="srav"><div class="sravi" style="background:${gc(u.username)}">${u.pic?`<img src="${u.pic}">`:`${gi(u.fullname)}`}</div></div>
+      <div style="flex:1;cursor:pointer" onclick="viewProf('${u.username}')"><div class="srn">${u.fullname}</div><div class="sru">@${u.username}${u.is_private?' 🔒':''}</div></div>
+      ${btn}
+    </div>`;
+  }).join('');
+}
+
+// MESSAGES
+async function rMsgList(){
+  if(!ME)return;
+  document.getElementById('msgt').textContent=ME.username;
+  const el=document.getElementById('ml');
+  const frs=ME.friends||[];
+  if(!frs.length){el.innerHTML=`<div class="empty"><div class="eico">💬</div><p>No messages yet</p><small>Follow friends to chat!</small></div>`;return;}
+  const{data:users}=await SB.from('users').select('*').in('username',frs);
+  if(!users)return;
+  const items=await Promise.all(users.map(async u=>{
+    const key=ck(ME.username,u.username);
+    const{data:msgs}=await SB.from('messages').select('*').eq('chat_key',key).order('created_at',{ascending:false}).limit(1);
+    const last=msgs&&msgs[0];
+    const{count}=await SB.from('messages').select('*',{count:'exact',head:true}).eq('chat_key',key).eq('is_read',false).neq('from_user',ME.username);
+    return{u,last,unread:count||0};
+  }));
+  el.innerHTML=items.map(({u,last,unread})=>`
+    <div class="mi" onclick="openChat('${u.username}')">
+      <div class="mav"><div class="mavi" style="background:${gc(u.username)}">${u.pic?`<img src="${u.pic}">`:`${gi(u.fullname)}`}</div>${unread?'<div class="modot"></div>':''}</div>
+      <div class="minfo"><div class="mn">${u.fullname}</div><div class="mp">${last?(last.from_user===ME.username?'You: ':'')+es(last.text):'Say hi! 👋'}</div></div>
+      <div class="mmet"><div class="mtm">${last?ft(last.created_at):''}</div>${unread?`<div class="mudot"></div>`:''}</div>
+    </div>`).join('');
+}
+async function openChat(uid){
+  const{data:fr}=await SB.from('users').select('*').eq('username',uid).single();
+  if(!fr)return;
+  OW=uid;
+  const av=document.getElementById('cwAv');
+  av.innerHTML=fr.pic?`<img src="${fr.pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:`${gi(fr.fullname)}`;
+  av.style.background=fr.pic?'transparent':gc(uid);
+  document.getElementById('cwN').textContent=fr.fullname;
+  document.getElementById('cwS').textContent='@'+fr.username;
+  await rMsgs();
+  const key=ck(ME.username,uid);
+  await SB.from('messages').update({is_read:true}).eq('chat_key',key).neq('from_user',ME.username);
+  document.getElementById('cwin').classList.add('on');
+}
+async function rMsgs(){
+  if(!OW||!ME)return;
+  const key=ck(ME.username,OW);
+  const{data:msgs}=await SB.from('messages').select('*').eq('chat_key',key).order('created_at',{ascending:true});
+  const el=document.getElementById('msgs2');
+  const atBot=el.scrollHeight-el.scrollTop<=el.clientHeight+50;
+  if(!msgs||!msgs.length){el.innerHTML=`<div style="text-align:center;color:#a8a8a8;padding:40px;font-size:13px;">Say hi! 👋</div>`;return;}
+  let html='',ld='';
+  msgs.forEach(m=>{
+    const d=new Date(m.created_at).toLocaleDateString('en-IN');
+    if(d!==ld){html+=`<div class="dd">${d}</div>`;ld=d;}
+    const im=m.from_user===ME.username;
+    html+=`<div class="mr ${im?'me':'ot'}"><div class="mb">${es(m.text)}</div><div class="mt">${ft(m.created_at)}${im?' ✓✓':''}</div></div>`;
+  });
+  el.innerHTML=html;if(atBot)el.scrollTop=el.scrollHeight;
+}
+async function sendMsg(){
+  const inp=document.getElementById('minp');const txt=inp.value.trim();
+  if(!txt||!OW)return;inp.value='';
+  const key=ck(ME.username,OW);
+  await SB.from('messages').insert({chat_key:key,from_user:ME.username,text:txt,is_read:false});
+  await rMsgs();await rMsgList();
+}
+function mkey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function closeChat(){document.getElementById('cwin').classList.remove('on');OW=null;rMsgList();}
+
+// MY PROFILE
+async function rMyProf(){
+  if(!ME)return;
+  const{data:fresh}=await SB.from('users').select('*').eq('username',ME.username).single();
+  if(fresh){ME=fresh;localStorage.setItem('sgme',JSON.stringify(ME));updNav();}
+  const{data:posts}=await SB.from('posts').select('*').eq('username',ME.username).order('created_at',{ascending:false});
+  const cnt=posts?.length||0;
+  const frs=(ME.friends||[]).length;
+  document.getElementById('mypw').innerHTML=`
+    <div class="pphead">
+      <div class="ppun">${ME.username}</div>
+      <div class="ppicons">
+        <div class="ppico" onclick="openOv('addPost')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        <div class="ppico" onclick="openSets()"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+      </div>
+    </div>
+    <div class="ppinfo">
+      <div class="ppavrow">
+        <div class="ppav" onclick="openOv('editProf');loadEditProf()"><div class="ppavi" style="background:${gc(ME.username)}">${ME.pic?`<img src="${ME.pic}">`:`${gi(ME.fullname)}`}</div></div>
+        <div class="ppstats">
+          <div class="ppst"><span class="ppsn">${cnt}</span><span class="ppsl">Posts</span></div>
+          <div class="ppst"><span class="ppsn">${frs}</span><span class="ppsl">Followers</span></div>
+          <div class="ppst"><span class="ppsn">${frs}</span><span class="ppsl">Following</span></div>
+        </div>
+      </div>
+      <div class="ppname">${ME.fullname}</div>
+      ${ME.bio?`<div class="ppbio">${es(ME.bio)}</div>`:''}
+      ${ME.music?`<div class="ppmus">🎵 <a href="${ME.music}" target="_blank" style="color:#e0f0ff">Music</a></div>`:''}
+      <div class="ppbtns">
+        <button class="ppbtn" onclick="openOv('editProf');loadEditProf()">Edit profile</button>
+        <button class="ppbtn" onclick="openOv('addStory')">Add story</button>
+      </div>
+    </div>
+    <div class="pptabs">
+      <div class="pptab on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+      <div class="pptab"><svg viewBox="0 0 24 24"><polygon points="23,7 16,12 23,17"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+    </div>
+    <div class="ppgrid">${(posts||[]).map(p=>p.img?`<div class="ppgi"><img src="${p.img}"></div>`:`<div class="ppgi">${es((p.caption||'').substring(0,50))}</div>`).join('')}</div>`;
+}
+
+// VIEW PROFILE
+async function viewProf(uname){
+  if(uname===ME.username){sp('prof',4);return;}
+  const{data:u}=await SB.from('users').select('*').eq('username',uname).single();
+  if(!u)return;
+  const isFr=(ME.friends||[]).includes(uname);
+  const{data:posts}=await SB.from('posts').select('*').eq('username',uname).order('created_at',{ascending:false});
+  const cnt=posts?.length||0;
+  const frs=(u.friends||[]).length;
+  document.getElementById('pvt').textContent=u.username;
+  if(u.is_private&&!isFr){
+    document.getElementById('pvc').innerHTML=`
+      <div class="ppinfo">
+        <div class="ppavrow">
+          <div class="ppav"><div class="ppavi" style="background:${gc(uname)}">${u.pic?`<img src="${u.pic}">`:`${gi(u.fullname)}`}</div></div>
+          <div class="ppstats">
+            <div class="ppst"><span class="ppsn">-</span><span class="ppsl">Posts</span></div>
+            <div class="ppst"><span class="ppsn">${frs}</span><span class="ppsl">Followers</span></div>
+          </div>
+        </div>
+        <div class="ppname">${u.fullname}</div>
+        <div style="margin:24px 0;text-align:center;color:#a8a8a8">
+          <div style="font-size:36px;margin-bottom:10px">🔒</div>
+          <p style="font-weight:700;font-size:15px">This account is private</p>
+          <p style="font-size:13px;margin-top:4px">Follow to see their posts</p>
+        </div>
+        <button class="ppbtn" style="background:var(--acc);color:#fff;border:none" onclick="sndReq('${uname}')">Follow</button>
+      </div>`;
+  } else {
+    document.getElementById('pvc').innerHTML=`
+      <div class="ppinfo">
+        <div class="ppavrow">
+          <div class="ppav"><div class="ppavi" style="background:${gc(uname)}">${u.pic?`<img src="${u.pic}">`:`${gi(u.fullname)}`}</div></div>
+          <div class="ppstats">
+            <div class="ppst"><span class="ppsn">${cnt}</span><span class="ppsl">Posts</span></div>
+            <div class="ppst"><span class="ppsn">${frs}</span><span class="ppsl">Followers</span></div>
+            <div class="ppst"><span class="ppsn">${frs}</span><span class="ppsl">Following</span></div>
+          </div>
+        </div>
+        <div class="ppname">${u.fullname}</div>
+        ${u.bio?`<div class="ppbio">${es(u.bio)}</div>`:''}
+        ${u.music?`<div class="ppmus">🎵 <a href="${u.music}" target="_blank" style="color:#e0f0ff">Music</a></div>`:''}
+        <div class="ppbtns">
+          ${isFr
+            ?`<button class="ppbtn" style="background:var(--acc);color:#fff;border:none" onclick="openChat('${uname}');sp('msgs',3);closePV()">Message</button><button class="ppbtn" onclick="remFriend('${uname}');closePV()">Following ✓</button>`
+            :`<button class="ppbtn" style="background:var(--acc);color:#fff;border:none" onclick="sndReq('${uname}')">Follow</button>`
+          }
+        </div>
+      </div>
+      <div class="pptabs"><div class="pptab on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div></div>
+      <div class="ppgrid">${(posts||[]).map(p=>p.img?`<div class="ppgi"><img src="${p.img}"></div>`:`<div class="ppgi">${es((p.caption||'').substring(0,50))}</div>`).join('')}</div>`;
+  }
+  document.getElementById('pvp').classList.add('on');
+}
+function closePV(){document.getElementById('pvp').classList.remove('on');}
+
+// EDIT PROFILE
+function loadEditProf(){
+  document.getElementById('epn').value=ME.fullname||'';
+  document.getElementById('epu').value=ME.username||'';
+  document.getElementById('epb').value=ME.bio||'';
+  document.getElementById('epm').value=ME.music||'';
+  // Show current pic
+  if(ME.pic){
+    const img=document.getElementById('picPrev');
+    img.src=ME.pic;img.style.display='block';
+    document.getElementById('picPUIcon').style.display='none';
+  }
+}
+async function saveProf(){
+  const name=document.getElementById('epn').value.trim();
+  const uname=document.getElementById('epu').value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');
+  const bio=document.getElementById('epb').value.trim();
+  const music=document.getElementById('epm').value.trim();
+  const picFile=document.getElementById('picFile').files[0];
+  let pic=ME.pic||'';
+  if(picFile){toast('Uploading photo...');pic=await compressImg(picFile,400);}
+  if(!name||!uname){toast('Name and username required!');return;}
+  if(uname!==ME.username){const{data:ex}=await SB.from('users').select('username').eq('username',uname).maybeSingle();if(ex){toast('Username taken!');return;}}
+  await SB.from('users').update({fullname:name,username:uname,bio,music,pic}).eq('username',ME.username);
+  ME={...ME,fullname:name,username:uname,bio,music,pic};
+  localStorage.setItem('sgme',JSON.stringify(ME));
+  closeOv('editProf');toast('Profile updated! ✅');rMyProf();updNav();
+}
+
+// FRIENDS
+async function sndReq(to){
+  const{data:ex}=await SB.from('friend_requests').select('id').eq('from_user',ME.username).eq('to_user',to).eq('status','pending').maybeSingle();
+  if(ex){toast('Request already sent!');return;}
+  await SB.from('friend_requests').insert({from_user:ME.username,to_user:to,status:'pending'});
+  await SB.from('notifications').insert({to_user:to,text:`<b>${ME.fullname}</b> sent you a follow request! 👋`,is_read:false});
+  toast('Follow request sent!');doSearch(document.getElementById('sinp').value);
+}
+async function accReqByUser(fromUser){
+  const{data:req}=await SB.from('friend_requests').select('id').eq('from_user',fromUser).eq('to_user',ME.username).eq('status','pending').maybeSingle();
+  if(req)await accReq(fromUser,req.id);
+}
+async function accReq(fromId,reqId){
+  await SB.from('friend_requests').update({status:'accepted'}).eq('id',reqId);
+  const myF=[...(ME.friends||[])];if(!myF.includes(fromId))myF.push(fromId);
+  await SB.from('users').update({friends:myF}).eq('username',ME.username);
+  ME.friends=myF;localStorage.setItem('sgme',JSON.stringify(ME));
+  const{data:them}=await SB.from('users').select('friends').eq('username',fromId).single();
+  if(them){const thF=[...(them.friends||[])];if(!thF.includes(ME.username))thF.push(ME.username);await SB.from('users').update({friends:thF}).eq('username',fromId);}
+  await SB.from('notifications').insert({to_user:fromId,text:`<b>${ME.fullname}</b> accepted your follow request! 🎉`,is_read:false});
+  toast('Following!');
+}
+async function remFriend(uid){
+  const myF=(ME.friends||[]).filter(f=>f!==uid);
+  await SB.from('users').update({friends:myF}).eq('username',ME.username);
+  ME.friends=myF;localStorage.setItem('sgme',JSON.stringify(ME));
+  const{data:them}=await SB.from('users').select('friends').eq('username',uid).single();
+  if(them)await SB.from('users').update({friends:(them.friends||[]).filter(f=>f!==ME.username)}).eq('username',uid);
+  toast('Unfollowed');
+}
+
+// SETTINGS
+function openSets(){
+  document.getElementById('setc').innerHTML=`
+    <div class="ssec">ACCOUNT</div>
+    <div class="si" onclick="openOv('editProf');loadEditProf()"><div class="sil"><span class="siico">✏️</span><div class="sit"><h4>Edit Profile</h4><p>Name, bio, music, photo</p></div></div><span class="sarr">›</span></div>
+    <div class="si" onclick="openOv('chpw')"><div class="sil"><span class="siico">🔐</span><div class="sit"><h4>Change Password</h4></div></div><span class="sarr">›</span></div>
+    <div class="ssec">PRIVACY</div>
+    <div class="si"><div class="sil"><span class="siico">${ME.is_private?'🔒':'🌍'}</span><div class="sit"><h4>Private Account</h4><p>${ME.is_private?'Only followers see posts':'Everyone sees your posts'}</p></div></div><div class="tog ${ME.is_private?'on':''}" onclick="togPriv(this)"></div></div>
+    <div class="ssec">DISCOVER</div>
+    <div class="si" onclick="sp('explore',1);closeSets()"><div class="sil"><span class="siico">🔍</span><div class="sit"><h4>Discover People</h4></div></div><span class="sarr">›</span></div>
+    <button class="lout" onclick="logout()">Log Out</button>`;
+  document.getElementById('setp').classList.add('on');
+}
+function closeSets(){document.getElementById('setp').classList.remove('on');}
+async function togPriv(el){
+  el.classList.toggle('on');const p=el.classList.contains('on');
+  await SB.from('users').update({is_private:p}).eq('username',ME.username);
+  ME.is_private=p;localStorage.setItem('sgme',JSON.stringify(ME));
+  toast(p?'Account is now private 🔒':'Account is now public 🌍');openSets();
+}
+async function changePw(){
+  const o=document.getElementById('op').value;
+  const n=document.getElementById('np').value;
+  const c=document.getElementById('cp').value;
+  const err=document.getElementById('pwerr');
+  if(o!==ME.password){err.textContent='❌ Incorrect current password';return;}
+  if(n.length<4){err.textContent='❌ Password too short';return;}
+  if(n!==c){err.textContent='❌ Passwords do not match';return;}
+  await SB.from('users').update({password:n}).eq('username',ME.username);
+  ME.password=n;localStorage.setItem('sgme',JSON.stringify(ME));
+  closeOv('chpw');['op','np','cp'].forEach(id=>document.getElementById(id).value='');
+  toast('Password changed! ✅');
+}
+
+// NOTIF
+async function updNB(){
+  if(!ME)return;
+  const{count}=await SB.from('notifications').select('*',{count:'exact',head:true}).eq('to_user',ME.username).eq('is_read',false);
+  const bd=document.getElementById('nbdg');
+  bd.textContent=count||0;bd.style.display=count?'flex':'none';
+}
+async function openNf(){
+  if(!ME)return;
+  const{data:nf}=await SB.from('notifications').select('*').eq('to_user',ME.username).order('created_at',{ascending:false}).limit(30);
+  const el=document.getElementById('nfl');
+  if(!nf||!nf.length)el.innerHTML=`<div class="empty"><div class="eico">🔔</div><p>No notifications</p></div>`;
+  else el.innerHTML=nf.map(n=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #1a1a1a;background:${n.is_read?'#000':'#111'}"><span style="font-size:20px">🔔</span><div style="flex:1"><div style="font-size:13px;line-height:1.5">${n.text}</div><div style="font-size:11px;color:#a8a8a8;margin-top:2px">${ft(n.created_at)}</div></div></div>`).join('');
+  await SB.from('notifications').update({is_read:true}).eq('to_user',ME.username);
+  updNB();document.getElementById('nfp').classList.add('on');
+}
+function closeNf(){document.getElementById('nfp').classList.remove('on');}
+
+function logout(){
+  ME=null;localStorage.removeItem('sgme');
+  document.getElementById('mainScreen').classList.remove('active');
+  document.getElementById('setp').classList.remove('on');
+  document.getElementById('authScreen').classList.add('active');
+  document.getElementById('li').value='';document.getElementById('lp').value='';
+  document.getElementById('aerr').textContent='';document.getElementById('lb').disabled=true;
+  toast('Logged out');
+}
+
+async function init(){
+  const s=localStorage.getItem('sgme');
+  if(s){
+    ME=JSON.parse(s);
+    const{data}=await SB.from('users').select('*').eq('username',ME.username).single();
+    if(data){ME=data;localStorage.setItem('sgme',JSON.stringify(ME));go();}
+    else{localStorage.removeItem('sgme');showAuth();}
+  }else showAuth();
+}
+function showAuth(){document.getElementById('loadScreen').classList.remove('active');document.getElementById('authScreen').classList.add('active');}
+init();
+</script>
+</body>
+</html>
