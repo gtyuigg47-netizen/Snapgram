@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SnapGram</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#000;--surface:#111;--card:#1a1a1a;--border:#262626;--text:#fff;--muted:#a8a8a8;--accent:#0095f6;--red:#ed4956;--grad:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;max-width:480px;margin:0 auto;height:100vh;overflow:hidden;}
+.screen{display:none;width:100%;height:100vh;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* LOAD */
+#loadScreen{background:#000;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+.load-logo{font-family:'Dancing Script',cursive;font-size:40px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.load-spin{width:28px;height:28px;border:2px solid #333;border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* AUTH */
+#authScreen{background:#000;align-items:center;justify-content:center;padding:24px;overflow-y:auto;}
+.auth-logo{font-family:'Dancing Script',cursive;font-size:52px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:28px;}
+.auth-box{width:100%;max-width:360px;}
+.auth-tabs{display:flex;background:#111;border-radius:12px;padding:3px;margin-bottom:18px;}
+.atab{flex:1;text-align:center;padding:10px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;color:var(--muted);transition:all 0.2s;}
+.atab.active{background:var(--accent);color:#fff;}
+.inp{width:100%;background:#121212;border:1px solid var(--border);border-radius:8px;padding:12px 14px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;outline:none;margin-bottom:10px;}
+.inp:focus{border-color:#555;}
+.inp::placeholder{color:var(--muted);font-size:13px;}
+.auth-btn{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:15px;cursor:pointer;margin-top:2px;}
+.auth-btn:disabled{opacity:0.5;}
+.auth-err{font-size:12px;color:var(--red);text-align:center;margin-top:8px;min-height:16px;}
+.lbl{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.5px;margin-bottom:4px;display:block;}
+
+/* TOPBAR */
+.topbar{background:#000;border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:48px;flex-shrink:0;}
+.topbar-logo{font-family:'Dancing Script',cursive;font-size:26px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.topbar-icons{display:flex;gap:18px;align-items:center;}
+.t-ico{cursor:pointer;display:flex;align-items:center;position:relative;}
+.t-ico svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.t-ico svg.filled{fill:#fff;stroke:none;}
+.nbadge{position:absolute;top:-5px;right:-5px;width:16px;height:16px;background:var(--red);border-radius:50%;font-size:9px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #000;}
+
+/* BOTTOM NAV */
+.bnav{background:#000;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:8px 0 10px;flex-shrink:0;}
+.bni{display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:4px 12px;}
+.bni svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:all 0.15s;}
+.bni.active svg{stroke:#fff;fill:#fff;}
+.bni .av-sm{width:26px;height:26px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border:2px solid transparent;}
+.bni.active .av-sm{border-color:#fff;}
+
+/* PAGES */
+.page{display:none;flex:1;overflow-y:auto;flex-direction:column;}
+.page.active{display:flex;}
+
+/* STORIES */
+.stories-wrap{background:#000;border-bottom:1px solid var(--border);padding:10px 0;flex-shrink:0;}
+.stories-row{display:flex;gap:14px;padding:0 14px;overflow-x:auto;scrollbar-width:none;}
+.stories-row::-webkit-scrollbar{display:none;}
+.story-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0;}
+.story-ring{width:62px;height:62px;border-radius:50%;padding:2px;background:var(--grad);}
+.story-ring.unseen{background:var(--grad);}
+.story-ring.seen{background:#333;}
+.story-ring.add{background:transparent;border:1px solid var(--border);}
+.story-inner{width:100%;height:100%;border-radius:50%;background:#000;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;position:relative;}
+.story-inner img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.story-add-icon{position:absolute;bottom:0;right:0;width:18px;height:18px;background:var(--accent);border-radius:50%;border:2px solid #000;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}
+.story-name{font-size:11px;color:var(--text);text-align:center;width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* POSTS */
+.post{border-bottom:1px solid var(--border);}
+.post-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;}
+.post-user{display:flex;align-items:center;gap:10px;cursor:pointer;}
+.p-av{width:32px;height:32px;border-radius:50%;background:var(--grad);padding:2px;flex-shrink:0;}
+.p-av-in{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+.p-av-in img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.p-uname{font-size:13.5px;font-weight:700;}
+.p-loc{font-size:11px;color:var(--muted);}
+.post-img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#111;}
+.post-txt-only{width:100%;padding:20px 16px;background:linear-gradient(135deg,#1a1a2e,#16213e);min-height:100px;display:flex;align-items:center;}
+.post-txt-only p{font-size:18px;font-weight:600;color:#fff;line-height:1.5;}
+.post-acts{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px;}
+.p-acts-l{display:flex;gap:16px;align-items:center;}
+.p-act{cursor:pointer;display:flex;align-items:center;}
+.p-act svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.p-act.liked svg{stroke:var(--red);fill:var(--red);}
+.p-likes{font-size:13.5px;font-weight:700;padding:0 12px 4px;}
+.p-cap{font-size:13.5px;padding:0 12px 4px;line-height:1.5;}
+.p-cap b{font-weight:700;margin-right:5px;}
+.p-time{font-size:10px;color:var(--muted);padding:0 12px 10px;text-transform:uppercase;letter-spacing:0.5px;}
+.p-more{font-size:20px;color:#fff;cursor:pointer;padding:4px;}
+
+/* REELS PAGE */
+.reel-container{flex:1;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;}
+.reel-container::-webkit-scrollbar{display:none;}
+.reel-item{height:calc(100vh - 108px);scroll-snap-align:start;position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.reel-video{width:100%;height:100%;object-fit:cover;}
+.reel-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(transparent 50%,rgba(0,0,0,0.8));}
+.reel-info{padding:16px 14px 20px;}
+.reel-uname{font-size:14px;font-weight:700;margin-bottom:4px;cursor:pointer;}
+.reel-cap{font-size:13px;color:#eee;line-height:1.4;margin-bottom:6px;}
+.reel-music{font-size:12px;color:#eee;display:flex;align-items:center;gap:5px;}
+.reel-actions{position:absolute;right:10px;bottom:80px;display:flex;flex-direction:column;gap:20px;align-items:center;}
+.r-act{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.r-act svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.r-act.liked svg{stroke:var(--red);fill:var(--red);}
+.r-act span{font-size:12px;font-weight:700;color:#fff;}
+.reel-av{width:40px;height:40px;border-radius:50%;background:var(--grad);padding:2px;margin-bottom:-10px;}
+.reel-av-in{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;}
+.reel-av-in img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.reel-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);padding:40px;}
+.add-reel-btn{background:var(--accent);color:#fff;border:none;padding:12px 28px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-top:8px;}
+
+/* SEARCH/EXPLORE */
+.explore-search{padding:8px 14px;background:#000;border-bottom:1px solid var(--border);flex-shrink:0;}
+.exs-inner{background:#262626;border-radius:12px;display:flex;align-items:center;gap:8px;padding:9px 13px;}
+.exs-inner svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;flex-shrink:0;}
+.exs-inner input{flex:1;background:transparent;border:none;outline:none;font-family:'Inter',sans-serif;font-size:14px;color:var(--text);}
+.exs-inner input::placeholder{color:var(--muted);}
+.explore-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding-bottom:60px;}
+.eg-item{aspect-ratio:1;background:#111;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.eg-item img{width:100%;height:100%;object-fit:cover;display:block;}
+.eg-item.tall{grid-row:span 2;}
+.sr-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;}
+.sr-av{width:44px;height:44px;border-radius:50%;background:var(--grad);padding:2px;flex-shrink:0;}
+.sr-av-in{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;}
+.sr-av-in img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.sr-info{flex:1;}
+.sr-name{font-size:14px;font-weight:700;}
+.sr-user{font-size:13px;color:var(--muted);}
+.sr-btn{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:'Inter',sans-serif;}
+.sr-btn.blue{background:var(--accent);color:#fff;}
+.sr-btn.gray{background:#262626;color:#fff;border:1px solid var(--border);}
+.sr-btn.outline{background:transparent;color:#fff;border:1px solid var(--border);}
+
+/* MESSAGES */
+.msg-list{flex:1;overflow-y:auto;}
+.msg-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;}
+.msg-item:active{background:#111;}
+.msg-av{width:56px;height:56px;border-radius:50%;background:var(--grad);padding:2px;flex-shrink:0;position:relative;}
+.msg-av-in{width:100%;height:100%;border-radius:50%;background:#000;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;}
+.msg-av-in img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.msg-odot{position:absolute;bottom:2px;right:2px;width:14px;height:14px;background:#09f;border-radius:50%;border:2px solid #000;}
+.msg-info{flex:1;min-width:0;}
+.msg-name{font-size:14px;font-weight:700;margin-bottom:2px;}
+.msg-prev{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msg-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.msg-time{font-size:11px;color:var(--muted);}
+.msg-unread{width:10px;height:10px;background:var(--accent);border-radius:50%;}
+
+/* PROFILE */
+.prof-page{flex:1;overflow-y:auto;}
+.prof-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;}
+.ph-user{font-size:16px;font-weight:800;}
+.ph-icons{display:flex;gap:16px;}
+.ph-ico svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;}
+.prof-info{padding:8px 16px 12px;}
+.prof-av-row{display:flex;align-items:center;gap:24px;margin-bottom:14px;}
+.prof-avbig{width:86px;height:86px;border-radius:50%;background:var(--grad);padding:3px;flex-shrink:0;}
+.prof-avbig-in{width:100%;height:100%;border-radius:50%;background:#000;padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;}
+.prof-avbig-in img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.prof-stats{display:flex;gap:0;flex:1;justify-content:space-around;}
+.pstat{text-align:center;}
+.pstat-num{font-size:17px;font-weight:800;display:block;}
+.pstat-lbl{font-size:12px;color:var(--text);}
+.prof-name{font-size:14px;font-weight:700;margin-bottom:2px;}
+.prof-bio-txt{font-size:13.5px;line-height:1.5;color:var(--text);margin-bottom:4px;}
+.prof-music-lnk{font-size:13px;color:#e0f0ff;display:flex;align-items:center;gap:4px;margin-bottom:10px;}
+.prof-btns{display:flex;gap:8px;margin-bottom:14px;}
+.pbtn{flex:1;padding:8px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:13.5px;cursor:pointer;border:none;text-align:center;}
+.pbtn.outline{background:transparent;border:1px solid var(--border);color:#fff;}
+.pbtn.blue{background:var(--accent);color:#fff;}
+.prof-tabs{display:flex;border-top:1px solid var(--border);margin-bottom:2px;}
+.ptab{flex:1;display:flex;align-items:center;justify-content:center;padding:12px;cursor:pointer;border-top:2px solid transparent;}
+.ptab.active{border-top-color:#fff;}
+.ptab svg{width:22px;height:22px;stroke:var(--muted);fill:none;stroke-width:2;}
+.ptab.active svg{stroke:#fff;}
+.prof-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding-bottom:60px;}
+.pg-item{aspect-ratio:1;background:#111;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:4px;text-align:center;}
+.pg-item img{width:100%;height:100%;object-fit:cover;}
+
+/* CHAT WINDOW */
+#chatWin{display:none;position:fixed;inset:0;background:#000;z-index:500;flex-direction:column;max-width:480px;margin:0 auto;}
+#chatWin.open{display:flex;}
+.cw-top{background:#000;border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.cw-back svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;}
+.cw-av{width:34px;height:34px;border-radius:50%;background:var(--grad);padding:2px;flex-shrink:0;}
+.cw-av-in{width:100%;height:100%;border-radius:50%;background:#000;padding:1px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+.cw-av-in img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.cw-info{flex:1;}
+.cw-name{font-size:14px;font-weight:700;}
+.cw-status{font-size:11px;color:var(--muted);}
+.cw-act svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.mr{display:flex;flex-direction:column;}
+.mr.me{align-items:flex-end;}
+.mr.other{align-items:flex-start;}
+.mb{max-width:72%;padding:10px 14px;border-radius:22px;font-size:14px;line-height:1.5;word-break:break-word;}
+.mr.me .mb{background:var(--accent);color:#fff;border-bottom-right-radius:4px;}
+.mr.other .mb{background:#262626;color:#fff;border-bottom-left-radius:4px;}
+.mt{font-size:10px;color:var(--muted);margin-top:2px;padding:0 4px;}
+.dd{text-align:center;font-size:11px;color:var(--muted);padding:5px 14px;background:rgba(255,255,255,0.05);border-radius:20px;margin:3px auto;}
+.msg-bar{background:#000;border-top:1px solid var(--border);padding:8px 10px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.msg-inp{flex:1;background:#262626;border:none;border-radius:22px;padding:10px 16px;color:#fff;font-family:'Inter',sans-serif;font-size:14px;outline:none;resize:none;max-height:90px;line-height:1.4;}
+.msg-inp::placeholder{color:var(--muted);}
+.send-btn{width:38px;height:38px;background:var(--accent);border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.send-btn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* STORY VIEWER */
+#storyViewer{display:none;position:fixed;inset:0;background:#000;z-index:800;flex-direction:column;max-width:480px;margin:0 auto;}
+#storyViewer.open{display:flex;}
+.sv-prog{display:flex;gap:3px;padding:8px 10px 0;}
+.sv-bar{flex:1;height:2px;background:rgba(255,255,255,0.3);border-radius:2px;overflow:hidden;}
+.sv-fill{height:100%;background:#fff;width:0%;transition:width 5s linear;}
+.sv-top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;}
+.sv-user{display:flex;align-items:center;gap:8px;}
+.sv-av{width:32px;height:32px;border-radius:50%;background:var(--grad);padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;}
+.sv-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.sv-uname{color:#fff;font-size:13px;font-weight:700;}
+.sv-time{color:rgba(255,255,255,0.6);font-size:11px;}
+.sv-close{color:#fff;font-size:28px;cursor:pointer;padding:4px;}
+.sv-body{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.sv-img{max-width:100%;max-height:100%;object-fit:contain;}
+.sv-text{color:#fff;font-size:20px;font-weight:600;text-align:center;padding:20px;text-shadow:0 2px 10px rgba(0,0,0,0.8);}
+.sv-music{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;backdrop-filter:blur(10px);white-space:nowrap;}
+
+/* OVERLAYS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:600;justify-content:center;align-items:flex-end;backdrop-filter:blur(4px);}
+.overlay.show{display:flex;}
+.modal{background:#1a1a1a;border-radius:20px 20px 0 0;width:100%;padding:20px;animation:slideUp 0.25s ease;max-height:90vh;overflow-y:auto;}
+.modal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.modal h2{font-size:17px;font-weight:800;}
+.modal-close{color:var(--muted);font-size:22px;cursor:pointer;background:none;border:none;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mbtn{width:100%;padding:13px;border:none;border-radius:12px;font-family:'Inter',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px;}
+.mbtn.blue{background:var(--accent);color:#fff;}
+.mbtn.ghost{background:#262626;color:#fff;}
+textarea.inp{resize:vertical;min-height:60px;}
+
+/* SETTINGS */
+#settingsPage{display:none;position:fixed;inset:0;background:#000;z-index:700;flex-direction:column;max-width:480px;margin:0 auto;overflow-y:auto;}
+#settingsPage.open{display:flex;}
+.spage-top{background:#000;border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.spage-title{font-size:17px;font-weight:800;}
+.s-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;}
+.s-left{display:flex;align-items:center;gap:14px;}
+.s-ico{font-size:22px;width:34px;text-align:center;}
+.s-text h4{font-size:14px;font-weight:600;}
+.s-text p{font-size:12px;color:var(--muted);}
+.s-arr{color:var(--muted);}
+.toggle{width:46px;height:26px;background:#333;border-radius:13px;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;background:#fff;border-radius:50%;transition:left 0.2s;}
+.toggle.on::after{left:22px;}
+.s-section{padding:12px 16px 4px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:0.5px;}
+.logout-s{width:calc(100% - 32px);margin:16px;padding:13px;background:var(--red);color:#fff;border:none;border-radius:12px;font-family:'Inter',sans-serif;font-weight:700;font-size:14px;cursor:pointer;}
+
+/* PROFILE VIEW */
+#profViewPage{display:none;position:fixed;inset:0;background:#000;z-index:600;flex-direction:column;max-width:480px;margin:0 auto;overflow-y:auto;}
+#profViewPage.open{display:flex;}
+
+/* NOTIF */
+#notifPanel{display:none;position:fixed;inset:0;background:#000;z-index:400;flex-direction:column;max-width:480px;margin:0 auto;}
+#notifPanel.open{display:flex;}
+
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:10px;padding:40px;text-align:center;}
+.empty .eico{font-size:50px;}
+.empty p{font-size:14px;font-weight:600;}
+
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(20px);background:#262626;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transition:all 0.3s;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:0;}
+</style>
+</head>
+<body>
+
+<!-- LOAD -->
+<div id="loadScreen" class="screen active">
+  <div class="load-logo">SnapGram</div>
+  <div class="load-spin"></div>
+</div>
+
+<!-- AUTH -->
+<div id="authScreen" class="screen">
+  <div class="auth-logo">SnapGram</div>
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <div class="atab active" id="t1" onclick="switchTab('login')">Log In</div>
+      <div class="atab" id="t2" onclick="switchTab('register')">Sign Up</div>
+    </div>
+    <div id="loginForm">
+      <label class="lbl">USERNAME</label>
+      <input class="inp" type="text" id="li" placeholder="Username" oninput="chk()">
+      <label class="lbl">PASSWORD</label>
+      <input class="inp" type="password" id="lp" placeholder="Password" oninput="chk()">
+      <button class="auth-btn" id="lbtn" disabled onclick="doLogin()">Log In</button>
+    </div>
+    <div id="regForm" style="display:none">
+      <label class="lbl">FULL NAME</label>
+      <input class="inp" type="text" id="rfn" placeholder="Full Name" oninput="chk()">
+      <label class="lbl">USERNAME</label>
+      <input class="inp" type="text" id="run" placeholder="Username" oninput="chk()">
+      <label class="lbl">PASSWORD</label>
+      <input class="inp" type="password" id="rp" placeholder="Password" oninput="chk()">
+      <button class="auth-btn" id="rbtn" disabled onclick="doRegister()">Sign Up</button>
+    </div>
+    <div class="auth-err" id="aerr"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="mainScreen" class="screen">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">SnapGram</div>
+    <div class="topbar-icons">
+      <div class="t-ico" onclick="openModal('addPostModal')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      </div>
+      <div class="t-ico" onclick="openNotif()">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <div class="nbadge" id="nbadge" style="display:none">0</div>
+      </div>
+      <div class="t-ico" onclick="showPage('msgsPage',3)">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="homePage">
+    <div class="stories-wrap"><div class="stories-row" id="storiesRow"></div></div>
+    <div style="flex:1;overflow-y:auto;" id="postsFeed"></div>
+  </div>
+
+  <!-- EXPLORE PAGE -->
+  <div class="page" id="explorePage">
+    <div class="explore-search">
+      <div class="exs-inner">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="sinp" placeholder="Search" oninput="doSearch(this.value)">
+      </div>
+    </div>
+    <div style="flex:1;overflow-y:auto;" id="exploreContent">
+      <div class="explore-grid" id="exploreGrid"></div>
+    </div>
+  </div>
+
+  <!-- REELS PAGE -->
+  <div class="page" id="reelsPage">
+    <div class="reel-container" id="reelContainer"></div>
+  </div>
+
+  <!-- MESSAGES PAGE -->
+  <div class="page" id="msgsPage">
+    <div style="background:#000;border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+      <div style="font-size:17px;font-weight:800;" id="msgsTitle">Messages</div>
+    </div>
+    <div class="msg-list" id="msgList"></div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div class="page" id="profPage">
+    <div class="prof-page" id="myProfWrap"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bnav">
+    <div class="bni active" id="n0" onclick="showPage('homePage',0)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    </div>
+    <div class="bni" id="n1" onclick="showPage('explorePage',1)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <div class="bni" id="n2" onclick="showPage('reelsPage',2);rReels()">
+      <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/><line x1="17" y1="17" x2="22" y2="17"/></svg>
+    </div>
+    <div class="bni" id="n3" onclick="showPage('msgsPage',3)">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </div>
+    <div class="bni" id="n4" onclick="showPage('profPage',4)">
+      <div class="av-sm" id="navAv"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT WINDOW -->
+<div id="chatWin">
+  <div class="cw-top">
+    <div class="cw-back" onclick="closeChat()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div class="cw-av"><div class="cw-av-in" id="cwAv">?</div></div>
+    <div class="cw-info"><div class="cw-name" id="cwName">Name</div><div class="cw-status" id="cwStat">Active now</div></div>
+    <div class="cw-act"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.63 3.5 2 2 0 0 1 3.6 1.3h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.06-1.06a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <div class="msg-bar">
+    <textarea class="msg-inp" id="minp" placeholder="Message..." rows="1" onkeydown="mkey(event)"></textarea>
+    <button class="send-btn" onclick="sendMsg()"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg></button>
+  </div>
+</div>
+
+<!-- STORY VIEWER -->
+<div id="storyViewer">
+  <div class="sv-prog" id="svProg"></div>
+  <div class="sv-top">
+    <div class="sv-user">
+      <div class="sv-av" id="svAv">?</div>
+      <div><div class="sv-uname" id="svUname"></div><div class="sv-time" id="svTime"></div></div>
+    </div>
+    <div class="sv-close" onclick="closeStory()">✕</div>
+  </div>
+  <div class="sv-body" id="svBody"></div>
+</div>
+
+<!-- ADD POST MODAL -->
+<div class="overlay" id="addPostModal">
+  <div class="modal">
+    <div class="modal-top"><h2>New Post</h2><button class="modal-close" onclick="closeModal('addPostModal')">✕</button></div>
+    <label class="lbl">IMAGE URL (optional)</label>
+    <input class="inp" id="postImg" placeholder="Paste image link...">
+    <label class="lbl">CAPTION</label>
+    <textarea class="inp" id="postCap" placeholder="Write a caption..." rows="4"></textarea>
+    <button class="mbtn blue" onclick="submitPost()">Share</button>
+    <button class="mbtn ghost" onclick="closeModal('addPostModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- ADD STORY MODAL -->
+<div class="overlay" id="addStoryModal">
+  <div class="modal">
+    <div class="modal-top"><h2>Add to Story</h2><button class="modal-close" onclick="closeModal('addStoryModal')">✕</button></div>
+    <label class="lbl">IMAGE URL (optional)</label>
+    <input class="inp" id="storyImg" placeholder="Paste image link...">
+    <label class="lbl">TEXT</label>
+    <textarea class="inp" id="storyTxt" placeholder="Say something..." rows="3"></textarea>
+    <label class="lbl">🎵 MUSIC (YouTube link)</label>
+    <input class="inp" id="storyMusic" placeholder="YouTube link...">
+    <button class="mbtn blue" onclick="postStory()">Add to Story</button>
+    <button class="mbtn ghost" onclick="closeModal('addStoryModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- ADD REEL MODAL -->
+<div class="overlay" id="addReelModal">
+  <div class="modal">
+    <div class="modal-top"><h2>New Reel</h2><button class="modal-close" onclick="closeModal('addReelModal')">✕</button></div>
+    <label class="lbl">VIDEO URL (YouTube/Drive link)</label>
+    <input class="inp" id="reelUrl" placeholder="Paste video link...">
+    <label class="lbl">CAPTION</label>
+    <textarea class="inp" id="reelCap" placeholder="Write a caption..." rows="3"></textarea>
+    <button class="mbtn blue" onclick="submitReel()">Share Reel</button>
+    <button class="mbtn ghost" onclick="closeModal('addReelModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="overlay" id="editProfModal">
+  <div class="modal">
+    <div class="modal-top"><h2>Edit Profile</h2><button class="modal-close" onclick="closeModal('editProfModal')">✕</button></div>
+    <label class="lbl">FULL NAME</label>
+    <input class="inp" id="epName" placeholder="Full name">
+    <label class="lbl">USERNAME</label>
+    <input class="inp" id="epUser" placeholder="username">
+    <label class="lbl">BIO</label>
+    <textarea class="inp" id="epBio" placeholder="Bio..." rows="3"></textarea>
+    <label class="lbl">🎵 MUSIC LINK (YouTube)</label>
+    <input class="inp" id="epMusic" placeholder="YouTube link for bio music">
+    <label class="lbl">PROFILE PICTURE URL</label>
+    <input class="inp" id="epPic" placeholder="Paste image link...">
+    <button class="mbtn blue" onclick="saveProfile()">Save</button>
+    <button class="mbtn ghost" onclick="closeModal('editProfModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- CHANGE PW MODAL -->
+<div class="overlay" id="changePwModal">
+  <div class="modal">
+    <div class="modal-top"><h2>Change Password</h2><button class="modal-close" onclick="closeModal('changePwModal')">✕</button></div>
+    <label class="lbl">OLD PASSWORD</label>
+    <input class="inp" type="password" id="oldPw" placeholder="Current password">
+    <label class="lbl">NEW PASSWORD</label>
+    <input class="inp" type="password" id="newPw" placeholder="New password">
+    <label class="lbl">CONFIRM NEW PASSWORD</label>
+    <input class="inp" type="password" id="confPw" placeholder="Confirm new password">
+    <button class="mbtn blue" onclick="changePw()">Change Password</button>
+    <button class="mbtn ghost" onclick="closeModal('changePwModal')">Cancel</button>
+    <div class="auth-err" id="pwErr"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settingsPage">
+  <div class="spage-top">
+    <div onclick="closeSettings()" style="cursor:pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div class="spage-title">Settings</div>
+  </div>
+  <div id="settingsContent"></div>
+</div>
+
+<!-- PROFILE VIEW -->
+<div id="profViewPage">
+  <div style="background:#000;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-shrink:0;">
+    <div onclick="closeProfView()" style="cursor:pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div style="font-size:16px;font-weight:800;" id="pvTitle"></div>
+  </div>
+  <div id="pvContent" style="flex:1;overflow-y:auto;"></div>
+</div>
+
+<!-- NOTIF PANEL -->
+<div id="notifPanel">
+  <div style="background:#000;border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:14px;flex-shrink:0;">
+    <div onclick="closeNotif()" style="cursor:pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,18 9,12 15,6"/></svg></div>
+    <div style="font-size:17px;font-weight:800;">Notifications</div>
+  </div>
+  <div style="flex:1;overflow-y:auto;" id="notifList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SURL='https://tafrxitqyzvgpfytnohg.supabase.co';
+const SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhZnJ4aXRxeXp2Z3BmeXRub2hnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5ODkxMDYsImV4cCI6MjA4OTU2NTEwNn0.MkFNTV0iG_WiRzycfgWg0D4dzKQeCh289azXO1nVQhU';
+const sb=supabase.createClient(SURL,SKEY);
+const COLS=['#e63946','#2196f3','#9c27b0','#ff9800','#00bcd4','#4caf50','#f06292','#26a69a'];
+function gc(id){let h=0;for(let c of(id||'a'))h+=c.charCodeAt(0);return COLS[h%COLS.length];}
+function gi(n){return(n||'?').charAt(0).toUpperCase();}
+function esc(t){return(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function ft(ts){return new Date(ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});}
+function fd(ts){return new Date(ts).toLocaleDateString('en-IN');}
+function ck(a,b){return[a,b].sort().join('__');}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
+
+function avHtml(u,size=''){
+  if(!u)return'?';
+  const s=u.pic?`<img src="${u.pic}" onerror="this.parentElement.textContent='${gi(u.fullname||u.username)}'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:`${gi(u.fullname||u.username)}`;
+  return s;
+}
+
+let ME=null,openWith=null,aMode='login',svStories=[],svIdx=0,svTimer=null;
+
+// AUTH
+function switchTab(m){
+  aMode=m;
+  ['t1','t2'].forEach((id,i)=>document.getElementById(id).classList.toggle('active',(i===0&&m==='login')||(i===1&&m==='register')));
+  document.getElementById('loginForm').style.display=m==='login'?'block':'none';
+  document.getElementById('regForm').style.display=m==='register'?'block':'none';
+  document.getElementById('aerr').textContent='';
+}
+function chk(){
+  if(aMode==='login')document.getElementById('lbtn').disabled=!(document.getElementById('li').value.trim()&&document.getElementById('lp').value);
+  else document.getElementById('rbtn').disabled=!(document.getElementById('rfn').value.trim()&&document.getElementById('run').value.trim()&&document.getElementById('rp').value.length>=4);
+}
+async function doLogin(){
+  const un=document.getElementById('li').value.trim().toLowerCase();
+  const pw=document.getElementById('lp').value;
+  document.getElementById('lbtn').disabled=true;document.getElementById('lbtn').textContent='...';
+  const{data,error}=await sb.from('users').select('*').eq('username',un).eq('password',pw).single();
+  document.getElementById('lbtn').disabled=false;document.getElementById('lbtn').textContent='Log In';
+  if(!data){document.getElementById('aerr').textContent='❌ Incorrect username or password';return;}
+  ME=data;localStorage.setItem('sgMe',JSON.stringify(ME));go();
+}
+async function doRegister(){
+  const fn=document.getElementById('rfn').value.trim();
+  const un=document.getElementById('run').value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');
+  const pw=document.getElementById('rp').value;
+  document.getElementById('rbtn').disabled=true;document.getElementById('rbtn').textContent='...';
+  const{data:ex}=await sb.from('users').select('username').eq('username',un).maybeSingle();
+  if(ex){document.getElementById('aerr').textContent='❌ Username already taken';document.getElementById('rbtn').disabled=false;document.getElementById('rbtn').textContent='Sign Up';return;}
+  const{data,error}=await sb.from('users').insert({fullname:fn,username:un,password:pw,friends:[],bio:'',music:'',pic:'',is_private:false}).select().single();
+  document.getElementById('rbtn').disabled=false;document.getElementById('rbtn').textContent='Sign Up';
+  if(error){document.getElementById('aerr').textContent='❌ '+error.message;return;}
+  ME=data;localStorage.setItem('sgMe',JSON.stringify(ME));go();
+}
+
+// APP
+function go(){
+  document.getElementById('loadScreen').classList.remove('active');
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('mainScreen').classList.add('active');
+  updateNavAv();rHome();rMsgList();rMyProf();updNBadge();
+  setInterval(async()=>{if(openWith)await rMsgs();else await rMsgList();await updNBadge();},5000);
+}
+function updateNavAv(){
+  const el=document.getElementById('navAv');
+  el.style.background=gc(ME.username);
+  el.innerHTML=ME.pic?`<img src="${ME.pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:`${gi(ME.fullname)}`;
+}
+function showPage(pid,idx){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pid).classList.add('active');
+  for(let i=0;i<5;i++)document.getElementById('n'+i).classList.toggle('active',i===idx);
+  if(pid==='homePage')rHome();
+  if(pid==='profPage')rMyProf();
+  if(pid==='msgsPage')rMsgList();
+  if(pid==='explorePage')rExplore();
+}
+
+// STORIES
+async function rStories(){
+  const el=document.getElementById('storiesRow');
+  let html=`<div class="story-item" onclick="openModal('addStoryModal')">
+    <div class="story-ring add"><div class="story-inner" style="background:${gc(ME.username)}">${avHtml(ME)}<div class="story-add-icon">+</div></div></div>
+    <div class="story-name">Your story</div>
+  </div>`;
+  const since=new Date(Date.now()-86400000).toISOString();
+  const frs=[ME.username,...(ME.friends||[])];
+  const{data:stories}=await sb.from('stories').select('*').in('username',frs).gte('created_at',since).order('created_at',{ascending:false});
+  const byUser={};
+  (stories||[]).forEach(s=>{if(!byUser[s.username])byUser[s.username]=[];byUser[s.username].push(s);});
+  for(const [uname,us] of Object.entries(byUser)){
+    const{data:u}=await sb.from('users').select('fullname,pic,username').eq('username',uname).single();
+    if(!u)continue;
+    const isMe=uname===ME.username;
+    html+=`<div class="story-item" onclick="viewStories('${uname}')">
+      <div class="story-ring unseen"><div class="story-inner" style="background:${gc(uname)}">${avHtml(u)}</div></div>
+      <div class="story-name">${isMe?'You':u.fullname.split(' ')[0]}</div>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+async function postStory(){
+  const img=document.getElementById('storyImg').value.trim();
+  const text=document.getElementById('storyTxt').value.trim();
+  const music=document.getElementById('storyMusic').value.trim();
+  if(!text&&!img){showToast('Add image or text!');return;}
+  await sb.from('stories').insert({username:ME.username,img,text,music});
+  closeModal('addStoryModal');
+  ['storyImg','storyTxt','storyMusic'].forEach(id=>document.getElementById(id).value='');
+  showToast('Story added!');rStories();
+}
+async function viewStories(uname){
+  const since=new Date(Date.now()-86400000).toISOString();
+  const{data:stories}=await sb.from('stories').select('*').eq('username',uname).gte('created_at',since).order('created_at',{ascending:true});
+  if(!stories||!stories.length){showToast('No stories!');return;}
+  const{data:u}=await sb.from('users').select('fullname,pic,username').eq('username',uname).single();
+  svStories=stories;svIdx=0;
+  const avEl=document.getElementById('svAv');
+  avEl.innerHTML=u&&u.pic?`<img src="${u.pic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.textContent='${gi(u?.fullname||uname)}'">`:`${gi(u?.fullname||uname)}`;
+  avEl.style.background=gc(uname);
+  document.getElementById('svUname').textContent=u?.fullname||uname;
+  document.getElementById('svProg').innerHTML=stories.map((_,i)=>`<div class="sv-bar"><div class="sv-fill" id="svf${i}"></div></div>`).join('');
+  showStoryAt(0);
+  document.getElementById('storyViewer').classList.add('open');
+}
+function showStoryAt(idx){
+  if(svTimer)clearTimeout(svTimer);
+  svStories.forEach((_,i)=>{const f=document.getElementById('svf'+i);if(f){f.style.transition='none';f.style.width=i<idx?'100%':'0%';}});
+  const s=svStories[idx];
+  let html='';
+  if(s.img)html+=`<img class="sv-img" src="${s.img}" onerror="this.style.display='none'">`;
+  if(s.text)html+=`<div class="sv-text">${esc(s.text)}</div>`;
+  if(s.music){const m=s.music.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);if(m)html+=`<div class="sv-music">🎵 <a href="${s.music}" target="_blank" style="color:#fff">Play Music</a></div>`;}
+  document.getElementById('svBody').innerHTML=html;
+  document.getElementById('svTime').textContent=ft(s.created_at);
+  setTimeout(()=>{const f=document.getElementById('svf'+idx);if(f){f.style.transition='width 5s linear';f.style.width='100%';}},50);
+  svIdx=idx;
+  svTimer=setTimeout(()=>{if(idx+1<svStories.length)showStoryAt(idx+1);else closeStory();},5000);
+}
+function closeStory(){if(svTimer)clearTimeout(svTimer);document.getElementById('storyViewer').classList.remove('open');}
+
+// POSTS
+async function rPosts(){
+  const feed=document.getElementById('postsFeed');
+  const frs=[ME.username,...(ME.friends||[])];
+  const{data:posts}=await sb.from('posts').select('*').in('username',frs).order('created_at',{ascending:false}).limit(20);
+  if(!posts||!posts.length){
+    feed.innerHTML=`<div class="empty"><div class="eico">📸</div><p>No posts yet</p><small>Follow friends or create a post</small></div>`;
+    return;
+  }
+  const unames=[...new Set(posts.map(p=>p.username))];
+  const{data:users}=await sb.from('users').select('fullname,pic,username').in('username',unames);
+  const uMap={};(users||[]).forEach(u=>uMap[u.username]=u);
+  feed.innerHTML=posts.map(p=>{
+    const u=uMap[p.username]||{fullname:p.username,pic:'',username:p.username};
+    const likes=p.likes||[];
+    const liked=likes.includes(ME.username);
+    return`<div class="post">
+      <div class="post-head">
+        <div class="post-user" onclick="viewProfile('${p.username}')">
+          <div class="p-av"><div class="p-av-in" style="background:${gc(p.username)}">${avHtml(u)}</div></div>
+          <div><div class="p-uname">${u.fullname}</div><div class="p-loc">@${u.username}</div></div>
+        </div>
+        <div class="p-more" onclick="postMenu('${p.id}','${p.username}')">···</div>
+      </div>
+      ${p.img?`<img class="post-img" src="${p.img}" onerror="this.style.display='none'">`:''}
+      ${!p.img&&p.caption?`<div class="post-txt-only"><p>${esc(p.caption)}</p></div>`:''}
+      <div class="post-acts">
+        <div class="p-acts-l">
+          <div class="p-act ${liked?'liked':''}" onclick="likePost('${p.id}',${liked})">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <div class="p-act">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="p-act">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
+          </div>
+        </div>
+        <div class="p-act">
+          <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </div>
+      </div>
+      ${likes.length?`<div class="p-likes">${likes.length} like${likes.length>1?'s':''}</div>`:''}
+      ${p.caption&&p.img?`<div class="p-cap"><b>${u.fullname}</b>${esc(p.caption)}</div>`:''}
+      <div class="p-time">${fd(p.created_at)}</div>
+    </div>`;
+  }).join('');
+}
+async function rHome(){await rStories();await rPosts();}
+async function submitPost(){
+  const img=document.getElementById('postImg').value.trim();
+  const cap=document.getElementById('postCap').value.trim();
+  if(!cap&&!img){showToast('Add caption or image!');return;}
+  await sb.from('posts').insert({username:ME.username,img,caption:cap,likes:[]});
+  closeModal('addPostModal');
+  document.getElementById('postImg').value='';document.getElementById('postCap').value='';
+  showToast('Posted!');rPosts();
+}
+async function likePost(id,isLiked){
+  const{data:p}=await sb.from('posts').select('likes').eq('id',id).single();
+  if(!p)return;
+  let likes=p.likes||[];
+  if(isLiked)likes=likes.filter(u=>u!==ME.username);
+  else if(!likes.includes(ME.username))likes.push(ME.username);
+  await sb.from('posts').update({likes}).eq('id',id);
+  rPosts();
+}
+function postMenu(id,uname){
+  if(uname===ME.username){
+    if(confirm('Delete this post?'))deletePost(id);
+  }
+}
+async function deletePost(id){
+  await sb.from('posts').delete().eq('id',id);
+  showToast('Post deleted');rPosts();
+}
+
+// REELS
+async function rReels(){
+  const container=document.getElementById('reelContainer');
+  const frs=[ME.username,...(ME.friends||[])];
+  const{data:reels}=await sb.from('reels').select('*').in('username',frs).order('created_at',{ascending:false}).limit(10);
+  if(!reels||!reels.length){
+    container.innerHTML=`<div class="reel-empty">
+      <div style="font-size:52px">🎬</div>
+      <p style="font-size:16px;font-weight:700">No Reels Yet</p>
+      <small>Be the first to share a reel!</small>
+      <button class="add-reel-btn" onclick="openModal('addReelModal')">+ Add Reel</button>
+    </div>`;
+    return;
+  }
+  const unames=[...new Set(reels.map(r=>r.username))];
+  const{data:users}=await sb.from('users').select('fullname,pic,username').in('username',unames);
+  const uMap={};(users||[]).forEach(u=>uMap[u.username]=u);
+  container.innerHTML=reels.map(r=>{
+    const u=uMap[r.username]||{fullname:r.username,pic:'',username:r.username};
+    const likes=r.likes||[];
+    const liked=likes.includes(ME.username);
+    const embed=toEmbed(r.video_url);
+    return`<div class="reel-item">
+      <iframe src="${embed}" style="width:100%;height:100%;border:none;" allowfullscreen allow="autoplay"></iframe>
+      <div class="reel-overlay">
+        <div class="reel-actions">
+          <div class="reel-av"><div class="reel-av-in" style="background:${gc(r.username)}">${avHtml(u)}</div></div>
+          <div class="r-act ${liked?'liked':''}" onclick="likeReel('${r.id}',${liked})">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>${likes.length}</span>
+          </div>
+          <div class="r-act">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>0</span>
+          </div>
+          <div class="r-act">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
+            <span>Share</span>
+          </div>
+          ${r.username===ME.username?`<div class="r-act" onclick="deleteReel('${r.id}')"><svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a1,1,0,0,1,1-1h4a1,1,0,0,1,1,1v2"/></svg><span>Delete</span></div>`:''}
+        </div>
+        <div class="reel-info">
+          <div class="reel-uname" onclick="viewProfile('${r.username}')">${u.fullname}</div>
+          <div class="reel-cap">${esc(r.caption)}</div>
+          <div class="reel-music">🎵 Original Audio</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  // Add reel button at top
+  container.insertAdjacentHTML('afterbegin',`<div style="position:fixed;bottom:80px;right:16px;z-index:100;">
+    <button onclick="openModal('addReelModal')" style="width:44px;height:44px;background:var(--accent);border:none;border-radius:50%;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 15px rgba(0,132,255,0.4);">+</button>
+  </div>`);
+}
+async function submitReel(){
+  const url=document.getElementById('reelUrl').value.trim();
+  const cap=document.getElementById('reelCap').value.trim();
+  if(!url){showToast('Video URL required!');return;}
+  await sb.from('reels').insert({username:ME.username,video_url:url,caption:cap,likes:[]});
+  closeModal('addReelModal');
+  document.getElementById('reelUrl').value='';document.getElementById('reelCap').value='';
+  showToast('Reel shared!');rReels();
+}
+async function likeReel(id,isLiked){
+  const{data:r}=await sb.from('reels').select('likes').eq('id',id).single();
+  if(!r)return;let likes=r.likes||[];
+  if(isLiked)likes=likes.filter(u=>u!==ME.username);
+  else if(!likes.includes(ME.username))likes.push(ME.username);
+  await sb.from('reels').update({likes}).eq('id',id);rReels();
+}
+async function deleteReel(id){
+  if(!confirm('Delete reel?'))return;
+  await sb.from('reels').delete().eq('id',id);showToast('Reel deleted');rReels();
+}
+function toEmbed(url){
+  const d=url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if(d)return`https://drive.google.com/file/d/${d[1]}/preview`;
+  const yt=url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
+  if(yt)return`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1`;
+  return url;
+}
+
+// EXPLORE
+async function rExplore(){
+  const{data:posts}=await sb.from('posts').select('*').not('img','eq','').order('created_at',{ascending:false}).limit(30);
+  const grid=document.getElementById('exploreGrid');
+  if(!posts||!posts.length){grid.innerHTML=`<div style="grid-column:span 3;text-align:center;padding:40px;color:var(--muted)">No posts to explore</div>`;return;}
+  grid.innerHTML=posts.map((p,i)=>`<div class="eg-item ${i%7===0?'tall':''}" onclick="viewPost('${p.id}')"><img src="${p.img}" onerror="this.parentElement.style.display='none'"></div>`).join('');
+}
+async function doSearch(q){
+  const content=document.getElementById('exploreContent');
+  if(!q.trim()){content.innerHTML=`<div class="explore-grid" id="exploreGrid"></div>`;rExplore();return;}
+  const{data:res}=await sb.from('users').select('*').or(`username.ilike.%${q}%,fullname.ilike.%${q}%`).neq('username',ME.username).limit(20);
+  const{data:sentR}=await sb.from('friend_requests').select('*').eq('from_user',ME.username).eq('status','pending');
+  const{data:recvR}=await sb.from('friend_requests').select('*').eq('to_user',ME.username).eq('status','pending');
+  if(!res||!res.length){content.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted)">No results for "${q}"</div>`;return;}
+  content.innerHTML=res.map(u=>{
+    const isFr=(ME.friends||[]).includes(u.username);
+    const sentOut=sentR&&sentR.some(r=>r.to_user===u.username);
+    const sentIn=recvR&&recvR.some(r=>r.from_user===u.username);
+    let btn='';
+    if(isFr)btn=`<button class="sr-btn gray" onclick="openChat('${u.username}');showPage('msgsPage',3)">Message</button>`;
+    else if(sentOut)btn=`<button class="sr-btn outline" disabled>Requested</button>`;
+    else if(sentIn)btn=`<button class="sr-btn blue" onclick="accReqByUser('${u.username}')">Accept</button>`;
+    else btn=`<button class="sr-btn blue" onclick="sndReq('${u.username}')">Follow</button>`;
+    return`<div class="sr-item">
+      <div class="sr-av"><div class="sr-av-in" style="background:${gc(u.username)}">${avHtml(u)}</div></div>
+      <div class="sr-info" onclick="viewProfile('${u.username}')"><div class="sr-name">${u.fullname}</div><div class="sr-user">@${u.username}${u.is_private?' 🔒':''}</div></div>
+      ${btn}
+    </div>`;
+  }).join('');
+}
+
+// MESSAGES
+async function rMsgList(f=''){
+  if(!ME)return;
+  const el=document.getElementById('msgList');
+  document.getElementById('msgsTitle').textContent=ME.username;
+  const frs=ME.friends||[];
+  if(!frs.length){el.innerHTML=`<div class="empty"><div class="eico">💬</div><p>No messages</p><small>Follow friends to start chatting!</small></div>`;return;}
+  const{data:users}=await sb.from('users').select('*').in('username',frs);
+  if(!users)return;
+  const items=await Promise.all(users.map(async u=>{
+    const key=ck(ME.username,u.username);
+    const{data:msgs}=await sb.from('messages').select('*').eq('chat_key',key).order('created_at',{ascending:false}).limit(1);
+    const last=msgs&&msgs[0];
+    const{count}=await sb.from('messages').select('*',{count:'exact',head:true}).eq('chat_key',key).eq('is_read',false).neq('from_user',ME.username);
+    return{u,last,unread:count||0};
+  }));
+  el.innerHTML=items.map(({u,last,unread})=>`
+    <div class="msg-item" onclick="openChat('${u.username}')">
+      <div class="msg-av"><div class="msg-av-in" style="background:${gc(u.username)}">${avHtml(u)}</div>${unread?'<div class="msg-odot"></div>':''}</div>
+      <div class="msg-info">
+        <div class="msg-name">${u.fullname}</div>
+        <div class="msg-prev">${last?(last.from_user===ME.username?'You: ':'')+esc(last.text):'Say hi! 👋'}</div>
+      </div>
+      <div class="msg-meta"><div class="msg-time">${last?ft(last.created_at):''}</div>${unread?`<div class="msg-unread"></div>`:''}</div>
+    </div>`).join('');
+}
+async function openChat(uid){
+  const{data:fr}=await sb.from('users').select('*').eq('username',uid).single();
+  if(!fr)return;
+  openWith=uid;
+  const cwav=document.getElementById('cwAv');
+  cwav.innerHTML=avHtml(fr);cwav.style.background=fr.pic?'transparent':gc(uid);
+  document.getElementById('cwName').textContent=fr.fullname;
+  document.getElementById('cwStat').textContent='@'+fr.username;
+  await rMsgs();
+  const key=ck(ME.username,uid);
+  await sb.from('messages').update({is_read:true}).eq('chat_key',key).neq('from_user',ME.username);
+  document.getElementById('chatWin').classList.add('open');
+}
+async function rMsgs(){
+  if(!openWith||!ME)return;
+  const key=ck(ME.username,openWith);
+  const{data:msgs}=await sb.from('messages').select('*').eq('chat_key',key).order('created_at',{ascending:true});
+  const el=document.getElementById('msgs');
+  const atBottom=el.scrollHeight-el.scrollTop<=el.clientHeight+50;
+  if(!msgs||!msgs.length){el.innerHTML=`<div style="text-align:center;color:var(--muted);padding:40px;font-size:13px;">Say hi! 👋</div>`;return;}
+  let html='',ld='';
+  msgs.forEach(m=>{
+    const d=new Date(m.created_at).toLocaleDateString('en-IN');
+    if(d!==ld){html+=`<div class="dd">${d}</div>`;ld=d;}
+    const im=m.from_user===ME.username;
+    html+=`<div class="mr ${im?'me':'other'}"><div class="mb">${esc(m.text)}</div><div class="mt">${ft(m.created_at)}${im?' ✓✓':''}</div></div>`;
+  });
+  el.innerHTML=html;if(atBottom)el.scrollTop=el.scrollHeight;
+}
+async function sendMsg(){
+  const inp=document.getElementById('minp');const txt=inp.value.trim();
+  if(!txt||!openWith)return;inp.value='';
+  const key=ck(ME.username,openWith);
+  await sb.from('messages').insert({chat_key:key,from_user:ME.username,text:txt,is_read:false});
+  await rMsgs();await rMsgList();
+}
+function mkey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function closeChat(){document.getElementById('chatWin').classList.remove('open');openWith=null;rMsgList();}
+
+// PROFILE
+async function rMyProf(){
+  if(!ME)return;
+  const{data:fresh}=await sb.from('users').select('*').eq('username',ME.username).single();
+  if(fresh){ME=fresh;localStorage.setItem('sgMe',JSON.stringify(ME));updateNavAv();}
+  const{data:posts}=await sb.from('posts').select('*').eq('username',ME.username).order('created_at',{ascending:false});
+  const cnt=posts?.length||0;
+  const frs=(ME.friends||[]).length;
+  document.getElementById('myProfWrap').innerHTML=`
+    <div class="prof-head">
+      <div class="ph-user">${ME.username}</div>
+      <div class="ph-icons">
+        <div class="ph-ico" onclick="openModal('addPostModal')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        <div class="ph-ico" onclick="openSettings()"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+      </div>
+    </div>
+    <div class="prof-info">
+      <div class="prof-av-row">
+        <div class="prof-avbig"><div class="prof-avbig-in" style="background:${gc(ME.username)}">${avHtml(ME)}</div></div>
+        <div class="prof-stats">
+          <div class="pstat"><span class="pstat-num">${cnt}</span><span class="pstat-lbl">Posts</span></div>
+          <div class="pstat"><span class="pstat-num">${frs}</span><span class="pstat-lbl">Friends</span></div>
+          <div class="pstat"><span class="pstat-num">${frs}</span><span class="pstat-lbl">Following</span></div>
+        </div>
+      </div>
+      <div class="prof-name">${ME.fullname}</div>
+      ${ME.bio?`<div class="prof-bio-txt">${esc(ME.bio)}</div>`:''}
+      ${ME.music?`<div class="prof-music-lnk">🎵 <a href="${ME.music}" target="_blank" style="color:#e0f0ff">Music</a></div>`:''}
+      <div class="prof-btns">
+        <button class="pbtn outline" onclick="openEditProf()">Edit profile</button>
+        <button class="pbtn outline" onclick="openModal('addStoryModal')">Add story</button>
+      </div>
+    </div>
+    <div class="prof-tabs">
+      <div class="ptab active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+      <div class="ptab"><svg viewBox="0 0 24 24"><polygon points="23,7 16,12 23,17"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+    </div>
+    <div class="prof-grid">${(posts||[]).map(p=>p.img?`<div class="pg-item"><img src="${p.img}" onerror="this.parentElement.innerHTML='📷'"></div>`:`<div class="pg-item">${esc((p.caption||'').substring(0,40))}</div>`).join('')}</div>`;
+}
+
+// VIEW PROFILE
+async function viewProfile(uname){
+  if(uname===ME.username){showPage('profPage',4);return;}
+  const{data:u}=await sb.from('users').select('*').eq('username',uname).single();
+  if(!u)return;
+  const isFr=(ME.friends||[]).includes(uname);
+  const{data:posts}=await sb.from('posts').select('*').eq('username',uname).order('created_at',{ascending:false});
+  const cnt=posts?.length||0;
+  const frs=(u.friends||[]).length;
+  document.getElementById('pvTitle').textContent=u.username;
+  if(u.is_private&&!isFr){
+    document.getElementById('pvContent').innerHTML=`
+      <div class="prof-info" style="padding:20px 16px">
+        <div class="prof-av-row">
+          <div class="prof-avbig"><div class="prof-avbig-in" style="background:${gc(uname)}">${avHtml(u)}</div></div>
+          <div class="prof-stats">
+            <div class="pstat"><span class="pstat-num">-</span><span class="pstat-lbl">Posts</span></div>
+            <div class="pstat"><span class="pstat-num">${frs}</span><span class="pstat-lbl">Friends</span></div>
+          </div>
+        </div>
+        <div class="prof-name">${u.fullname}</div>
+        <div style="margin-top:20px;text-align:center;color:var(--muted)">
+          <div style="font-size:32px;margin-bottom:10px">🔒</div>
+          <p style="font-weight:700;font-size:15px">This account is private</p>
+          <p style="font-size:13px;margin-top:4px">Follow to see their posts</p>
+        </div>
+        <div style="margin-top:16px">
+          <button class="pbtn blue" style="width:100%" onclick="sndReq('${uname}')">Follow</button>
+        </div>
+      </div>`;
+  } else {
+    document.getElementById('pvContent').innerHTML=`
+      <div class="prof-info">
+        <div class="prof-av-row">
+          <div class="prof-avbig"><div class="prof-avbig-in" style="background:${gc(uname)}">${avHtml(u)}</div></div>
+          <div class="prof-stats">
+            <div class="pstat"><span class="pstat-num">${cnt}</span><span class="pstat-lbl">Posts</span></div>
+            <div class="pstat"><span class="pstat-num">${frs}</span><span class="pstat-lbl">Friends</span></div>
+          </div>
+        </div>
+        <div class="prof-name">${u.fullname}</div>
+        ${u.bio?`<div class="prof-bio-txt">${esc(u.bio)}</div>`:''}
+        ${u.music?`<div class="prof-music-lnk">🎵 <a href="${u.music}" target="_blank" style="color:#e0f0ff">Music</a></div>`:''}
+        <div class="prof-btns">
+          ${isFr
+            ?`<button class="pbtn outline" onclick="openChat('${uname}');showPage('msgsPage',3);closeProfView()">Message</button><button class="pbtn outline" onclick="remFriend('${uname}');closeProfView()">Following ✓</button>`
+            :`<button class="pbtn blue" onclick="sndReq('${uname}')">Follow</button>`
+          }
+        </div>
+      </div>
+      <div class="prof-tabs"><div class="ptab active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div></div>
+      <div class="prof-grid">${(posts||[]).map(p=>p.img?`<div class="pg-item"><img src="${p.img}" onerror="this.parentElement.innerHTML='📷'"></div>`:`<div class="pg-item">${esc((p.caption||'').substring(0,40))}</div>`).join('')}</div>`;
+  }
+  document.getElementById('profViewPage').classList.add('open');
+}
+function closeProfView(){document.getElementById('profViewPage').classList.remove('open');}
+
+// FRIENDS (background)
+async function sndReq(to){
+  const{data:ex}=await sb.from('friend_requests').select('id').eq('from_user',ME.username).eq('to_user',to).eq('status','pending').maybeSingle();
+  if(ex){showToast('Request already sent!');return;}
+  await sb.from('friend_requests').insert({from_user:ME.username,to_user:to,status:'pending'});
+  await sb.from('notifications').insert({to_user:to,text:`<b>${ME.fullname}</b> sent you a follow request! 👋`,is_read:false});
+  showToast('Follow request sent!');doSearch(document.getElementById('sinp').value);
+}
+async function accReqByUser(fromUser){
+  const{data:req}=await sb.from('friend_requests').select('id').eq('from_user',fromUser).eq('to_user',ME.username).eq('status','pending').maybeSingle();
+  if(req)await accReq(fromUser,req.id);
+}
+async function accReq(fromId,reqId){
+  await sb.from('friend_requests').update({status:'accepted'}).eq('id',reqId);
+  const myF=[...(ME.friends||[])];if(!myF.includes(fromId))myF.push(fromId);
+  await sb.from('users').update({friends:myF}).eq('username',ME.username);
+  ME.friends=myF;localStorage.setItem('sgMe',JSON.stringify(ME));
+  const{data:them}=await sb.from('users').select('friends').eq('username',fromId).single();
+  if(them){const thF=[...(them.friends||[])];if(!thF.includes(ME.username))thF.push(ME.username);await sb.from('users').update({friends:thF}).eq('username',fromId);}
+  await sb.from('notifications').insert({to_user:fromId,text:`<b>${ME.fullname}</b> accepted your follow request! 🎉`,is_read:false});
+  showToast('Following!');
+}
+async function remFriend(uid){
+  const myF=(ME.friends||[]).filter(f=>f!==uid);
+  await sb.from('users').update({friends:myF}).eq('username',ME.username);
+  ME.friends=myF;localStorage.setItem('sgMe',JSON.stringify(ME));
+  const{data:them}=await sb.from('users').select('friends').eq('username',uid).single();
+  if(them)await sb.from('users').update({friends:(them.friends||[]).filter(f=>f!==ME.username)}).eq('username',uid);
+  showToast('Unfollowed');
+}
+
+// SETTINGS
+function openSettings(){
+  document.getElementById('settingsContent').innerHTML=`
+    <div class="s-section">ACCOUNT</div>
+    <div class="s-item" onclick="openEditProf()"><div class="s-left"><span class="s-ico">✏️</span><div class="s-text"><h4>Edit Profile</h4><p>Name, bio, music, picture</p></div></div><span class="s-arr">›</span></div>
+    <div class="s-item" onclick="openModal('changePwModal')"><div class="s-left"><span class="s-ico">🔐</span><div class="s-text"><h4>Change Password</h4></div></div><span class="s-arr">›</span></div>
+    <div class="s-section">PRIVACY</div>
+    <div class="s-item"><div class="s-left"><span class="s-ico">${ME.is_private?'🔒':'🌍'}</span><div class="s-text"><h4>Private Account</h4><p>${ME.is_private?'Only friends see your posts':'Everyone can see your posts'}</p></div></div><div class="toggle ${ME.is_private?'on':''}" onclick="togglePrivate(this)"></div></div>
+    <div class="s-section">MORE</div>
+    <div class="s-item" onclick="showPage('explorePage',1);closeSettings()"><div class="s-left"><span class="s-ico">🔍</span><div class="s-text"><h4>Discover People</h4></div></div><span class="s-arr">›</span></div>
+    <button class="logout-s" onclick="logout()">Log Out</button>`;
+  document.getElementById('settingsPage').classList.add('open');
+}
+function closeSettings(){document.getElementById('settingsPage').classList.remove('open');}
+async function togglePrivate(el){
+  el.classList.toggle('on');const isPrivate=el.classList.contains('on');
+  await sb.from('users').update({is_private:isPrivate}).eq('username',ME.username);
+  ME.is_private=isPrivate;localStorage.setItem('sgMe',JSON.stringify(ME));
+  showToast(isPrivate?'Account is now private':'Account is now public');openSettings();
+}
+function openEditProf(){
+  document.getElementById('epName').value=ME.fullname||'';
+  document.getElementById('epUser').value=ME.username||'';
+  document.getElementById('epBio').value=ME.bio||'';
+  document.getElementById('epMusic').value=ME.music||'';
+  document.getElementById('epPic').value=ME.pic||'';
+  openModal('editProfModal');
+}
+async function saveProfile(){
+  const name=document.getElementById('epName').value.trim();
+  const uname=document.getElementById('epUser').value.trim().toLowerCase().replace(/[^a-z0-9_.]/g,'');
+  const bio=document.getElementById('epBio').value.trim();
+  const music=document.getElementById('epMusic').value.trim();
+  const pic=document.getElementById('epPic').value.trim();
+  if(!name||!uname){showToast('Name and username required!');return;}
+  if(uname!==ME.username){const{data:ex}=await sb.from('users').select('username').eq('username',uname).maybeSingle();if(ex){showToast('Username taken!');return;}}
+  await sb.from('users').update({fullname:name,username:uname,bio,music,pic}).eq('username',ME.username);
+  ME={...ME,fullname:name,username:uname,bio,music,pic};localStorage.setItem('sgMe',JSON.stringify(ME));
+  closeModal('editProfModal');showToast('Profile updated!');rMyProf();
+}
+async function changePw(){
+  const old=document.getElementById('oldPw').value;
+  const nw=document.getElementById('newPw').value;
+  const conf=document.getElementById('confPw').value;
+  const err=document.getElementById('pwErr');
+  if(old!==ME.password){err.textContent='❌ Incorrect current password';return;}
+  if(nw.length<4){err.textContent='❌ Password too short';return;}
+  if(nw!==conf){err.textContent='❌ Passwords do not match';return;}
+  await sb.from('users').update({password:nw}).eq('username',ME.username);
+  ME.password=nw;localStorage.setItem('sgMe',JSON.stringify(ME));
+  closeModal('changePwModal');
+  ['oldPw','newPw','confPw'].forEach(id=>document.getElementById(id).value='');
+  showToast('Password changed!');
+}
+
+// NOTIFICATIONS
+async function updNBadge(){
+  if(!ME)return;
+  const{count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('to_user',ME.username).eq('is_read',false);
+  const bd=document.getElementById('nbadge');
+  bd.textContent=count||0;bd.style.display=count?'flex':'none';
+}
+async function openNotif(){
+  if(!ME)return;
+  const{data:notifs}=await sb.from('notifications').select('*').eq('to_user',ME.username).order('created_at',{ascending:false}).limit(30);
+  const el=document.getElementById('notifList');
+  if(!notifs||!notifs.length)el.innerHTML=`<div class="empty"><div class="eico">🔔</div><p>No notifications</p></div>`;
+  else el.innerHTML=notifs.map(n=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);background:${n.is_read?'transparent':'rgba(255,255,255,0.03)'}"><span style="font-size:20px">🔔</span><div style="flex:1"><div style="font-size:13px;line-height:1.5">${n.text}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${ft(n.created_at)}</div></div></div>`).join('');
+  await sb.from('notifications').update({is_read:true}).eq('to_user',ME.username);
+  updNBadge();document.getElementById('notifPanel').classList.add('open');
+}
+function closeNotif(){document.getElementById('notifPanel').classList.remove('open');}
+
+// LOGOUT
+function logout(){
+  ME=null;localStorage.removeItem('sgMe');
+  document.getElementById('mainScreen').classList.remove('active');
+  document.getElementById('settingsPage').classList.remove('open');
+  document.getElementById('authScreen').classList.add('active');
+  document.getElementById('li').value='';document.getElementById('lp').value='';
+  document.getElementById('aerr').textContent='';document.getElementById('lbtn').disabled=true;
+  showToast('Logged out');
+}
+
+// INIT
+async function init(){
+  const saved=localStorage.getItem('sgMe');
+  if(saved){
+    ME=JSON.parse(saved);
+    const{data}=await sb.from('users').select('*').eq('username',ME.username).single();
+    if(data){ME=data;localStorage.setItem('sgMe',JSON.stringify(ME));go();}
+    else{localStorage.removeItem('sgMe');showAuth();}
+  }else showAuth();
+}
+function showAuth(){document.getElementById('loadScreen').classList.remove('active');document.getElementById('authScreen').classList.add('active');}
+init();
+</script>
+</body>
+</html>
